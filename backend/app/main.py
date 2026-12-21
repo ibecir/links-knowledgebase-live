@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, health
+from app.routers import auth, health, links
+from app.services.link_service import DuplicateLinkError, LinkNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -29,5 +30,16 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
+@app.exception_handler(LinkNotFoundError)
+async def link_not_found_handler(request: Request, exc: LinkNotFoundError) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": "Link not found"})
+
+
+@app.exception_handler(DuplicateLinkError)
+async def duplicate_link_handler(request: Request, exc: DuplicateLinkError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": "You have already saved this URL"})
+
+
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(links.router, prefix="/api")
