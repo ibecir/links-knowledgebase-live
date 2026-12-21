@@ -4,7 +4,7 @@ Work is delivered in **very small phases**. Each phase ends in a runnable, verif
 
 ## MVP
 
-### Phase 0 — Repo skeleton
+### Phase 0 — Repo skeleton ✅
 - Create `backend/` and `frontend/` folders, root `.gitignore`, root `README.md` stub.
 - **Done when:** folder structure matches `tech-stack.md`.
 
