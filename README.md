@@ -8,4 +8,4 @@ Link Manager is a personal place to save the links that matter to you. Each user
 - [Roadmap](specs/roadmap.md): implementation phases
 
 ## Running the app
-Run instructions will be added in Phase 13.
+Run instructions will be added in Phase 6.

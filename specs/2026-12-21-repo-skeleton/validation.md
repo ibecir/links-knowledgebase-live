@@ -55,7 +55,7 @@ cd backend && python3 -c "import app, app.models, app.schemas, app.routers, app.
 - [ ] Prints `OK`.
 
 ## 5. Docs
-- [ ] `README.md` has the title, description, links to the three constitution files and the Phase 13 note.
+- [ ] `README.md` has the title, description, links to the three constitution files and the Phase 6 note.
 - [ ] `CLAUDE.md` has the read-first list, non-negotiables, constraints and workflow.
 - [ ] Every relative link in `README.md` and `CLAUDE.md` points to a file that exists.
 
@@ -70,4 +70,4 @@ cd backend && python3 -c "import app, app.models, app.schemas, app.routers, app.
 
 ## 7. Sign-off
 - [ ] Reviewer confirms checks 1–6 passed.
-- [ ] Merged into `main`. The next phase is Phase 1, Backend bootstrap.
+- [ ] Merged into `main`. The next phase is Phase 1, Backend foundation & auth.
