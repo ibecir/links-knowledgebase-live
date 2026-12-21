@@ -27,7 +27,7 @@ Work is delivered in **small phases**. Each phase ends in a runnable, verifiable
   - Errors: `404` for a missing link or another user's link; `409` on a duplicate URL (create or update); `422` on an invalid URL.
 - **Done when:** the `links` table exists with correct constraints, `pytest` passes, and full CRUD works in `/docs`.
 
-### Phase 3 — Frontend foundation, login & links list
+### Phase 3 — Frontend foundation, login & links list ✅
 - **Bootstrap:** Vite React app, `.env.example`, React Router, global CSS with palette variables, `Layout` shell (header + container).
 - **Auth:** `services/api.js` (fetch wrapper + auth/link functions), `context/authStore.js` (Zustand, persisted), `LoginPage` (email input, loading/error), protected route redirecting to login, logout.
 - **Links list:** `hooks/useLinks`, `LinksPage`, `LinkCard`, `StatusBadge`; loading, empty and error states.

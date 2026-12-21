@@ -1,0 +1,31 @@
+import { Navigate, Outlet, Route, Routes } from 'react-router'
+import Layout from './components/Layout.jsx'
+import { useAuthStore } from './context/authStore.js'
+import LinksPage from './pages/LinksPage.jsx'
+import LoginPage from './pages/LoginPage.jsx'
+
+function ProtectedRoute() {
+  const token = useAuthStore((s) => s.token)
+  return token ? <Outlet /> : <Navigate to="/login" replace />
+}
+
+function PublicOnlyRoute() {
+  const token = useAuthStore((s) => s.token)
+  return token ? <Navigate to="/" replace /> : <Outlet />
+}
+
+export default function App() {
+  return (
+    <Layout>
+      <Routes>
+        <Route element={<PublicOnlyRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/" element={<LinksPage />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
+  )
+}
