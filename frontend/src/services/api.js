@@ -13,7 +13,22 @@ function errorMessage(body, status) {
   return `Request failed (${status})`
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+// GET requests currently in flight, keyed by token + path. A second identical GET
+// made before the first one finishes (e.g. React StrictMode running an effect twice
+// in development) reuses the same promise instead of hitting the API again.
+const inFlight = new Map()
+
+function request(path, options = {}) {
+  if (options.method && options.method !== 'GET') return send(path, options)
+
+  const key = `${useAuthStore.getState().token ?? ''} ${path}`
+  if (!inFlight.has(key)) {
+    inFlight.set(key, send(path, options).finally(() => inFlight.delete(key)))
+  }
+  return inFlight.get(key)
+}
+
+async function send(path, { method = 'GET', body } = {}) {
   const headers = {}
   const token = useAuthStore.getState().token
   if (token) headers.Authorization = `Bearer ${token}`

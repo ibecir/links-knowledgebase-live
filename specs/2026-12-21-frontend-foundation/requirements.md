@@ -66,3 +66,4 @@ A user opens the app, signs in with just an email, stays signed in across reload
 | D7 | The login form uses `noValidate` and shows the server's validation message | One validation source (the backend's `EmailStr`), and the error state is always visible. |
 | D8 | `updateLink` uses `PATCH` | Phase 4's edit form sends only the fields it changes. |
 | D9 | `useLinks` fetches inside the effect with an `ignore` flag, and `reload` bumps an attempt counter | No state is set synchronously in the effect (oxlint `set-state-in-effect`), and a late response can't overwrite a newer one. |
+| D10 | Identical GETs already in flight share one request (`api.js`, keyed by token + path) | React StrictMode runs effects twice in development, which made the links page send `GET /api/links` twice. StrictMode stays on for its checks, and a finished request is never cached, so later reloads still fetch fresh data. |

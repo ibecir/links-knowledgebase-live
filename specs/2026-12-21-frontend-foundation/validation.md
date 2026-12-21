@@ -31,6 +31,7 @@ Start the backend (`cd backend && uvicorn app.main:app --reload`) and the fronte
 - [ ] A link without a title shows its URL once, as the heading.
 - [ ] Clicking a URL opens it in a new tab.
 - [ ] While the list loads, a spinner shows.
+- [ ] DevTools → Network shows exactly **one** `GET /api/links` after login and after a reload.
 
 **Session**
 - [ ] A reload keeps the session (`link-manager-auth` in localStorage).
