@@ -10,7 +10,7 @@
 | Validation| Pydantic v2, pydantic-settings (config)                               |
 | Auth      | Email-only login, stateless JWT (PyJWT, HS256)                         |
 | Tests     | pytest + FastAPI `TestClient` (httpx2), separate Postgres test database |
-| Frontend  | React + Vite (JavaScript/JSX), React Router                            |
+| Frontend  | React + Vite (JavaScript/JSX), React Router (`react-router` package), oxlint |
 | State     | Zustand (user/auth state)                                              |
 | Styling   | Plain CSS with CSS variables — warm Google palette, no UI framework    |
 
@@ -142,7 +142,7 @@ Guidelines: rounded corners (~12px cards, ~8px inputs/buttons), soft warm shadow
 ---
 
 ## Running locally
-Prerequisites: Python 3.13 (3.12+), Node 20+, PostgreSQL 16+ running locally. With Homebrew PostgreSQL, the DB user is usually your macOS username with no password.
+Prerequisites: Python 3.13 (3.12+), Node 22.22+, PostgreSQL 16+ running locally. With Homebrew PostgreSQL, the DB user is usually your macOS username with no password.
 
 ```bash
 # Database

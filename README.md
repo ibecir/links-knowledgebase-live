@@ -25,3 +25,14 @@ alembic upgrade head
 uvicorn app.main:app --reload           # http://localhost:8000/docs
 pytest
 ```
+
+### Frontend (dev)
+Needs Node 22.22+ and the backend running.
+
+```bash
+cd frontend
+npm install
+cp .env.example .env                    # VITE_API_BASE_URL, default http://localhost:8000/api
+npm run dev                             # http://localhost:5173
+npm run lint && npm run build
+```
