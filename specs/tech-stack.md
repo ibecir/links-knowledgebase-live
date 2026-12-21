@@ -112,6 +112,7 @@ frontend/
 - **Zustand** for user state (`user`, `token`, `login`, `logout`), persisted to `localStorage`. No other state library.
 - **Every HTTP call goes through `services/api.js`**: one `fetch` wrapper that prefixes `VITE_API_BASE_URL`, adds the `Bearer` token, parses JSON, throws readable errors from `detail`, and logs out on `401`.
 - **Loading and error states** for every async operation (list, create, update, delete, login).
+- **Add/edit/delete inline:** `LinkForm` is used both to create (top of the list) and to edit (in place of the card); delete is confirmed inside the card. After a mutation the list is updated from the API response, without refetching.
 - **Mobile-first, responsive** layout (single column on phones, wider container on desktop).
 - **Clean, minimal UI** — no unnecessary components, animations or libraries.
 

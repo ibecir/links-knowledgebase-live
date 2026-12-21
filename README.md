@@ -2,37 +2,78 @@
 
 Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). Later, every saved link will be sent to a RAG service to build a personal knowledge base you can ask questions about, and the app will be exposed as an MCP tool.
 
+- **Backend:** Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL (`backend/`)
+- **Frontend:** React, Vite, Zustand (`frontend/`)
+- **Sign-in:** email only, no password. The backend creates the user on first login and returns a JWT.
+
 ## Specs
 - [Mission](specs/mission.md): what we're building and why
 - [Tech stack](specs/tech-stack.md): technologies, structure and rules
 - [Roadmap](specs/roadmap.md): implementation phases
 
-## Running the app
-Full run instructions will be added in Phase 6.
+## Running locally
 
-### Backend (dev)
-Needs Python 3.13 (3.12+) and PostgreSQL 16+ running locally.
+### 1. Prerequisites
+- **Python 3.13** (3.12+ works)
+- **Node.js 22.22+** with npm
+- **PostgreSQL 16+**, running locally. On macOS: `brew install postgresql@16 && brew services start postgresql@16`.
 
+### 2. Databases
 ```bash
-createdb linkknoledgebase
-createdb linkknoledgebase_test          # used by pytest
-
-cd backend
-python3.13 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env                    # set DATABASE_URL user and JWT_SECRET
-alembic upgrade head
-uvicorn app.main:app --reload           # http://localhost:8000/docs
-pytest
+createdb linkknoledgebase          # the app's database
+createdb linkknoledgebase_test     # used only by pytest (migrated automatically, each test rolled back)
 ```
 
-### Frontend (dev)
-Needs Node 22.22+ and the backend running.
+### 3. Backend (http://localhost:8000)
+```bash
+cd backend
+python3.13 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+Edit `backend/.env`:
+- `DATABASE_URL` / `TEST_DATABASE_URL`: your Postgres user. With Homebrew this is usually your macOS username with no password, e.g. `postgresql+psycopg://<you>@localhost:5432/linkknoledgebase`.
+- `JWT_SECRET`: a long random string, e.g. the output of `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
+Then create the tables and start the API:
+```bash
+alembic upgrade head
+uvicorn app.main:app --reload      # API docs at http://localhost:8000/docs
+```
+Check it: `curl http://localhost:8000/api/health` returns `{"status":"ok"}`.
+
+### 4. Frontend (http://localhost:5173)
+In a second terminal:
 ```bash
 cd frontend
 npm install
-cp .env.example .env                    # VITE_API_BASE_URL, default http://localhost:8000/api
-npm run dev                             # http://localhost:5173
-npm run lint && npm run build
+cp .env.example .env               # VITE_API_BASE_URL=http://localhost:8000/api
+npm run dev
 ```
+Open http://localhost:5173, enter any email to sign in, and start adding links.
+
+### 5. Checks
+```bash
+cd backend && source .venv/bin/activate && pytest   # API tests (needs linkknoledgebase_test)
+cd frontend && npm run lint && npm run build        # lint + production build
+```
+
+## Configuration
+| File | Variable | Default | Purpose |
+|------|----------|---------|---------|
+| `backend/.env` | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase` | App database |
+| | `TEST_DATABASE_URL` | `…/linkknoledgebase_test` | Database for `pytest` |
+| | `JWT_SECRET` | none (required) | Signs the session tokens |
+| | `JWT_ALGORITHM` | `HS256` | JWT algorithm |
+| | `JWT_EXPIRE_MINUTES` | `10080` (7 days) | Session length; after it expires the user signs in again |
+| | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS |
+| `frontend/.env` | `VITE_API_BASE_URL` | `http://localhost:8000/api` | Where the frontend calls the API |
+
+If you run the frontend on another port or host, set `FRONTEND_ORIGIN` to match and restart the backend.
+
+## Troubleshooting
+- **`role "postgres" does not exist` / connection refused:** fix the user in `DATABASE_URL` (see step 3) and make sure Postgres is running (`pg_isready`).
+- **The frontend says "Cannot reach the server":** the backend is not running, or `VITE_API_BASE_URL` points to the wrong place. Restart `npm run dev` after changing `.env`.
+- **Requests fail with a CORS error in the browser console:** `FRONTEND_ORIGIN` does not match the URL the frontend runs on.
+- **You get sent back to the login page:** your session expired or `JWT_SECRET` changed. Sign in again.
