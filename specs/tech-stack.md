@@ -73,6 +73,10 @@ All `/api/links` endpoints require a valid JWT and are scoped to `user_id`.
 - **users**: `id` (PK), `email` (unique, not null), `created_at`.
 - **links**: `id` (PK), `user_id` (FK → users.id, on delete cascade), `url` (not null), `title` (nullable), `description` (nullable), `status` (enum `pending|processing|ingested|failed`, default `pending`), `created_at`, `updated_at`.
 - Unique constraint `(user_id, url)` → duplicates return `409`.
+- `url` must be an absolute `http`/`https` URL (Pydantic `HttpUrl`, max 2083 chars). It is stored normalized: scheme and host lower-cased, a `/` added to a bare domain, so `https://Example.com` and `https://example.com/` are the same link.
+- `title` (≤ 255 chars) and `description` (≤ 2000 chars) are trimmed; empty values are stored as `null`.
+- Link request bodies reject unknown fields (`422`); clients cannot set `status`.
+- `PUT` replaces url/title/description (omitted optional fields become `null`); `PATCH` changes only the fields sent.
 
 ### `.env.example`
 ```

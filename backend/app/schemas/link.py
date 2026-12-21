@@ -1,0 +1,63 @@
+from datetime import datetime
+from typing import Annotated
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, HttpUrl, StringConstraints, field_validator
+
+from app.models import LinkStatus
+
+
+def _blank_to_none(value: object) -> object:
+    """Trim text; an empty or whitespace-only value means "no value"."""
+    if isinstance(value, str):
+        return value.strip() or None
+    return value
+
+
+Title = Annotated[
+    Annotated[str, StringConstraints(max_length=255)] | None, BeforeValidator(_blank_to_none)
+]
+Description = Annotated[
+    Annotated[str, StringConstraints(max_length=2000)] | None, BeforeValidator(_blank_to_none)
+]
+
+
+class _LinkInput(BaseModel):
+    # Clients may only send url/title/description; `status` is not theirs to set.
+    model_config = ConfigDict(extra="forbid")
+
+
+class LinkCreate(_LinkInput):
+    url: HttpUrl
+    title: Title = None
+    description: Description = None
+
+
+class LinkReplace(LinkCreate):
+    """PUT body: replaces every editable field. Omitted title/description become null."""
+
+
+class LinkUpdate(_LinkInput):
+    """PATCH body: only the fields sent are changed."""
+
+    url: HttpUrl | None = None
+    title: Title = None
+    description: Description = None
+
+    @field_validator("url", mode="before")
+    @classmethod
+    def url_not_null(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("url cannot be null")
+        return value
+
+
+class LinkOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    url: str
+    title: str | None
+    description: str | None
+    status: LinkStatus
+    created_at: datetime
+    updated_at: datetime

@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import enum
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.user import User
+
+
+class LinkStatus(str, enum.Enum):
+    """Lifecycle of a link's RAG ingestion. Every link starts as `pending`."""
+
+    PENDING = "pending"
+    PROCESSING = "processing"
+    INGESTED = "ingested"
+    FAILED = "failed"
+
+
+class Link(Base):
+    __tablename__ = "links"
+    __table_args__ = (UniqueConstraint("user_id", "url", name="uq_links_user_id_url"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    url: Mapped[str] = mapped_column(String(2083))
+    title: Mapped[str | None] = mapped_column(String(255))
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[LinkStatus] = mapped_column(
+        Enum(
+            LinkStatus,
+            name="link_status",
+            values_callable=lambda statuses: [s.value for s in statuses],
+        ),
+        default=LinkStatus.PENDING,
+        server_default=LinkStatus.PENDING.value,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    # statement_timestamp(), not now(): now() is fixed for the whole transaction,
+    # so an update in the same transaction as the insert would not move it.
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.statement_timestamp()
+    )
+
+    user: Mapped[User] = relationship(back_populates="links")

@@ -16,7 +16,7 @@ Work is delivered in **small phases**. Each phase ends in a runnable, verifiable
 - Tests: `/api/health` smoke test; login creates user, login twice returns same user, `/me` with valid token, `401` without/with bad token, `422` on invalid email.
 - **Done when:** `alembic upgrade head` creates the `users` table on local Postgres, `uvicorn app.main:app --reload` serves `{"status": "ok"}` at `/api/health`, and `pytest` passes.
 
-### Phase 2 — Links API (full CRUD)
+### Phase 2 — Links API (full CRUD) ✅
 - **Link model:** `models/link.py` with status enum (`pending|processing|ingested|failed`, default `pending`), FK to user, unique `(user_id, url)` + migration.
 - **Endpoints:** `schemas/link.py`, `services/link_service.py`, `routers/links.py`:
   - `POST /api/links` (201, status `pending`) and `GET /api/links` (current user only, newest first).
