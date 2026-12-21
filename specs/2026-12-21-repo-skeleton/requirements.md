@@ -44,9 +44,9 @@ frontend/
 
 ### Out of scope
 These belong to later phases and **must not** be created in Phase 0:
-- `backend/app/main.py`, `config.py`, `database.py`, `backend/requirements.txt`, `backend/alembic.ini` and Alembic env files (Phases 1–2).
-- `frontend/package.json`, `index.html`, `src/App.jsx`, `src/services/api.js`, any Vite config (Phases 8–9).
-- Any `.env.example` file (Phases 1, 8, 13).
+- `backend/app/main.py`, `config.py`, `database.py`, `backend/requirements.txt`, `backend/alembic.ini` and Alembic env files (Phase 1).
+- `frontend/package.json`, `index.html`, `src/App.jsx`, `src/services/api.js`, any Vite config (Phase 3).
+- Any `.env.example` file (Phases 1, 3).
 - Installing dependencies, creating virtualenvs, creating the database.
 
 ## Decisions
@@ -54,9 +54,9 @@ These belong to later phases and **must not** be created in Phase 0:
 |---|----------|-----------|
 | D1 | Create every folder from `tech-stack.md` now, with placeholder files | Git cannot track empty folders; the structure is visible and reviewable from day one. |
 | D2 | Python package folders get an empty `__init__.py`, not `.gitkeep` | They need to be importable packages anyway; no placeholder to delete later. |
-| D3 | `backend/alembic/` gets `.gitkeep` | Reserves the folder. **Note for Phase 2:** `alembic init` refuses a non-empty folder, so delete `.gitkeep` first. |
+| D3 | `backend/alembic/` gets `.gitkeep` | Reserves the folder. **Note for Phase 1:** `alembic init` refuses a non-empty folder, so delete `.gitkeep` first. |
 | D4 | One root `.gitignore` | Simpler than per-service files for a small monorepo. |
-| D5 | README is a stub until Phase 13 | Nothing runs yet; full run instructions are written when they can be tested. |
+| D5 | README is a stub until Phase 6 | Nothing runs yet; full run instructions are written when they can be tested. |
 | D6 | Add `CLAUDE.md` | AI agents working on later phases read the constitution and follow the phase workflow consistently. |
 
 ## Content requirements
@@ -72,7 +72,7 @@ Sections for:
 - Project title "Link Manager".
 - One-paragraph description (save links per user; later RAG knowledge base and MCP tool).
 - Links to `specs/mission.md`, `specs/tech-stack.md`, `specs/roadmap.md`.
-- A note: "Run instructions will be added in Phase 13."
+- A note: "Run instructions will be added in Phase 6."
 
 ### `CLAUDE.md`
 - **Read first:** `specs/mission.md`, `specs/tech-stack.md`, `specs/roadmap.md`.

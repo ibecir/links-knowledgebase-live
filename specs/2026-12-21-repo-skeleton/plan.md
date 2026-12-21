@@ -18,7 +18,7 @@ Work on branch `feature/phase-0-repo-skeleton`. All paths are relative to the re
 
 ## 4. `README.md` stub
 4.1 Add the title, a one-paragraph description and links to the three constitution files.
-4.2 Add the note "Run instructions will be added in Phase 13."
+4.2 Add the note "Run instructions will be added in Phase 6."
 
 ## 5. `CLAUDE.md` agent guide
 5.1 Add the "Read first" list of specs.
