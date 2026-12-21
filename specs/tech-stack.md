@@ -1,0 +1,165 @@
+# Tech Stack — Link Manager
+
+> **Non-negotiable:** Python + FastAPI backend, React + Vite frontend, PostgreSQL database, warm Google color palette.
+
+## Overview
+| Layer     | Choice                                                                 |
+|-----------|------------------------------------------------------------------------|
+| Backend   | Python 3.12+, FastAPI, Uvicorn                                         |
+| ORM / DB  | SQLAlchemy 2.x, PostgreSQL 16 (installed locally), Alembic migrations, psycopg 3 driver |
+| Validation| Pydantic v2, pydantic-settings (config)                               |
+| Auth      | Email-only login, stateless JWT (PyJWT, HS256)                         |
+| Tests     | pytest + FastAPI `TestClient` (httpx)                                  |
+| Frontend  | React + Vite (JavaScript/JSX), React Router                            |
+| State     | Zustand (user/auth state)                                              |
+| Styling   | Plain CSS with CSS variables — warm Google palette, no UI framework    |
+
+---
+
+## Backend
+
+### Structure
+```
+backend/
+├── app/
+│   ├── __init__.py
+│   ├── main.py          # FastAPI app, CORS, router registration, error handlers
+│   ├── config.py        # Settings (pydantic-settings, reads .env)
+│   ├── database.py      # SQLAlchemy engine, SessionLocal, Base, get_db dependency
+│   ├── models/          # SQLAlchemy models (user.py, link.py)
+│   ├── schemas/         # Pydantic request/response schemas
+│   ├── routers/         # Thin HTTP layer (auth.py, links.py, health.py)
+│   └── services/        # Business logic (auth_service.py, link_service.py)
+├── alembic/             # Migrations
+├── alembic.ini
+├── tests/               # pytest
+├── requirements.txt
+└── .env.example
+```
+
+### Rules
+- **All responses are JSON**, including errors. Error shape: `{"detail": "<message>"}` (FastAPI's default; validation errors keep FastAPI's 422 list format).
+- **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `404` not found (also for another user's link), `409` duplicate, `422` validation error.
+- **Pydantic** for every request body and response model (`response_model=`).
+- **SQLAlchemy** as the ORM; no raw SQL in routers.
+- **CORS middleware** allows the frontend origin from `FRONTEND_ORIGIN` (default `http://localhost:5173`).
+- Routers stay thin; business logic lives in `services/`.
+- Schema changes only via **Alembic** migrations — no `Base.metadata.create_all()` in application code.
+
+### Authentication (no passwords)
+- `POST /api/auth/login` body `{ "email": "user@example.com" }` → get-or-create the user → `200 { "access_token", "token_type": "bearer", "user": { "id", "email" } }`.
+- JWT: HS256, `sub` = user id, `exp` = now + `JWT_EXPIRE_MINUTES`. Signed with `JWT_SECRET`.
+- `get_current_user` dependency reads `Authorization: Bearer <token>`; invalid/expired/missing → `401`.
+- `GET /api/auth/me` → current user.
+- Emails are normalized (trimmed, lower-cased) and validated (`EmailStr`).
+
+### API (MVP)
+| Method | Path                 | Description                     | Success |
+|--------|----------------------|---------------------------------|---------|
+| GET    | `/api/health`        | Health check                    | 200     |
+| POST   | `/api/auth/login`    | Email login, returns JWT        | 200     |
+| GET    | `/api/auth/me`       | Current user                    | 200     |
+| GET    | `/api/links`         | List current user's links       | 200     |
+| POST   | `/api/links`         | Create link (status `pending`)  | 201     |
+| GET    | `/api/links/{id}`    | Get one link                    | 200     |
+| PUT    | `/api/links/{id}`    | Replace url/title/description   | 200     |
+| PATCH  | `/api/links/{id}`    | Partial update                  | 200     |
+| DELETE | `/api/links/{id}`    | Delete link                     | 204     |
+
+All `/api/links` endpoints require a valid JWT and are scoped to `user_id`.
+
+### Data model
+- **users**: `id` (PK), `email` (unique, not null), `created_at`.
+- **links**: `id` (PK), `user_id` (FK → users.id, on delete cascade), `url` (not null), `title` (nullable), `description` (nullable), `status` (enum `pending|processing|ingested|failed`, default `pending`), `created_at`, `updated_at`.
+- Unique constraint `(user_id, url)` → duplicates return `409`.
+
+### `.env.example`
+```
+DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkmanager
+JWT_SECRET=change-me-to-a-long-random-string
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_MINUTES=1440
+FRONTEND_ORIGIN=http://localhost:5173
+```
+
+---
+
+## Frontend
+
+### Structure
+```
+frontend/
+├── src/
+│   ├── components/      # Reusable UI (LinkCard, LinkForm, StatusBadge, Spinner, ErrorMessage, Layout)
+│   ├── pages/           # LoginPage, LinksPage
+│   ├── hooks/           # useLinks (fetch + loading/error state)
+│   ├── services/
+│   │   └── api.js       # ALL API calls centralized here
+│   ├── context/         # Zustand store(s): authStore.js (user + token)
+│   └── App.jsx          # Routes + protected route
+├── index.html
+├── package.json
+└── .env.example
+```
+
+### Rules
+- **Zustand** for user state (`user`, `token`, `login`, `logout`), persisted to `localStorage`. No other state library.
+- **Every HTTP call goes through `services/api.js`**: one `fetch` wrapper that prefixes `VITE_API_BASE_URL`, adds the `Bearer` token, parses JSON, throws readable errors from `detail`, and logs out on `401`.
+- **Loading and error states** for every async operation (list, create, update, delete, login).
+- **Mobile-first, responsive** layout (single column on phones, wider container on desktop).
+- **Clean, minimal UI** — no unnecessary components, animations or libraries.
+
+### `.env.example`
+```
+VITE_API_BASE_URL=http://localhost:8000/api
+```
+
+---
+
+## Styling — warm Google palette
+Defined once as CSS variables in a global stylesheet.
+
+| Token              | Value     | Use                                  |
+|--------------------|-----------|--------------------------------------|
+| `--google-blue`    | `#4285F4` | Links, focus rings, `processing`     |
+| `--google-red`     | `#EA4335` | Primary buttons, destructive, `failed` |
+| `--google-yellow`  | `#FBBC05` | Highlights, `pending`                |
+| `--google-green`   | `#34A853` | Success, `ingested`                  |
+| `--bg`             | `#FFF8F1` | Warm cream page background           |
+| `--surface`        | `#FFFFFF` | Cards, inputs                        |
+| `--border`         | `#F1E4D3` | Warm borders/dividers                |
+| `--text`           | `#3C3633` | Primary text (warm dark brown-grey)  |
+| `--text-muted`     | `#7A6E66` | Secondary text                       |
+
+Guidelines: rounded corners (~12px cards, ~8px inputs/buttons), soft warm shadows, system font stack, generous spacing, status shown as small colored pill badges. Keep text contrast accessible (dark text on yellow badges).
+
+---
+
+## Running locally
+Prerequisites: Python 3.12+, Node 20+, PostgreSQL 16 running locally.
+
+```bash
+# Database
+createdb linkmanager
+
+# Backend (http://localhost:8000, docs at /docs)
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+alembic upgrade head
+uvicorn app.main:app --reload
+pytest                       # run tests
+
+# Frontend (http://localhost:5173)
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+## Constraints
+- **DO NOT** implement password authentication or OAuth.
+- **DO NOT** add complex state management libraries.
+- **DO NOT** over-engineer.
+- **DO** keep the UI clean and functional over fancy.
