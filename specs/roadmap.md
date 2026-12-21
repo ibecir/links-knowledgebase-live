@@ -36,17 +36,12 @@ Work is delivered in **small phases**. Each phase ends in a runnable, verifiable
   - Entering an email logs in, reloading keeps the session, and logout clears it.
   - The user's links render with status badges, and other users' links never appear.
 
-### Phase 4 — Add & edit link
-- `LinkForm` (url required, title, description) for create and edit; inline validation and server error display (e.g. duplicate URL).
-- **Done when:** links can be created and edited from the UI.
-
-### Phase 5 — Delete & mobile polish
-- Delete with confirmation, button loading states; review layout at phone/tablet/desktop widths.
-- **Done when:** full CRUD works from the UI on a phone-sized screen.
-
-### Phase 6 — Integration & docs
-- End-to-end manual check (two different emails, full CRUD each), finalize root `README.md` run instructions, confirm both `.env.example` files.
-- **Done when:** a fresh clone can be run by following the README only.
+### Phases 4–6 — Link management UI, mobile polish & docs ✅
+Delivered together as one phase (`specs/2026-12-21-link-management/`).
+- **Add & edit (4):** `LinkForm` (url required, title, description) for create and edit; inline validation and server error display (e.g. duplicate URL).
+- **Delete & mobile polish (5):** delete with confirmation, button loading states; review layout at phone/tablet/desktop widths.
+- **Integration & docs (6):** end-to-end manual check (two different emails, full CRUD each), finalize root `README.md` run instructions, confirm both `.env.example` files.
+- **Done when:** links can be created, edited and deleted from the UI on a phone-sized screen, and a fresh clone can be run by following the README only.
 
 ## Future (high level)
 

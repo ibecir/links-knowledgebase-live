@@ -103,6 +103,22 @@ a {
   margin-bottom: 16px;
 }
 
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-head .page-title {
+  margin-bottom: 0;
+}
+
+.add-card {
+  margin-bottom: 16px;
+}
+
 /* Cards */
 .card {
   background: var(--surface);
@@ -153,8 +169,53 @@ a {
   border-color: var(--google-blue);
 }
 
+textarea.input {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.input-invalid {
+  border-color: var(--google-red);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-error {
+  color: #a52714;
+  font-size: 0.8125rem;
+}
+
+.link-form {
+  margin-top: 8px;
+}
+
+/* Button rows: right-aligned, wrap onto a new line on narrow screens. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-text {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.link-card .actions {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
 /* Buttons */
 .btn {
+  min-height: 40px;
   font: inherit;
   font-weight: 600;
   border: 1px solid transparent;
@@ -188,6 +249,17 @@ a {
 
 .btn-secondary:hover:not(:disabled) {
   background: var(--bg);
+}
+
+.btn-danger {
+  background: var(--google-red);
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 0.875rem;
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(0.95);
 }
 
 /* Feedback */
