@@ -8,7 +8,7 @@ Work is delivered in **small phases**. Each phase ends in a runnable, verifiable
 - Create `backend/` and `frontend/` folders, root `.gitignore`, root `README.md` stub.
 - **Done when:** folder structure matches `tech-stack.md`.
 
-### Phase 1 — Backend foundation & auth
+### Phase 1 — Backend foundation & auth ✅
 - **Bootstrap:** `requirements.txt`, `.env.example`, `config.py` (pydantic-settings), `main.py` with CORS and `GET /api/health`.
 - **Database wiring:** `database.py` (engine, `SessionLocal`, `Base`, `get_db`), Alembic init pointed at `DATABASE_URL` and `Base.metadata` (delete `backend/alembic/.gitkeep` before `alembic init`).
 - **User model:** `models/user.py` (`id`, `email` unique, `created_at`) + migration.

@@ -5,11 +5,11 @@
 ## Overview
 | Layer     | Choice                                                                 |
 |-----------|------------------------------------------------------------------------|
-| Backend   | Python 3.12+, FastAPI, Uvicorn                                         |
-| ORM / DB  | SQLAlchemy 2.x, PostgreSQL 16 (installed locally), Alembic migrations, psycopg 3 driver |
+| Backend   | Python 3.13 (3.12+ supported), FastAPI, Uvicorn                        |
+| ORM / DB  | SQLAlchemy 2.x, PostgreSQL 16+ (installed locally), Alembic migrations, psycopg 3 driver |
 | Validation| Pydantic v2, pydantic-settings (config)                               |
 | Auth      | Email-only login, stateless JWT (PyJWT, HS256)                         |
-| Tests     | pytest + FastAPI `TestClient` (httpx)                                  |
+| Tests     | pytest + FastAPI `TestClient` (httpx2), separate Postgres test database |
 | Frontend  | React + Vite (JavaScript/JSX), React Router                            |
 | State     | Zustand (user/auth state)                                              |
 | Styling   | Plain CSS with CSS variables — warm Google palette, no UI framework    |
@@ -25,6 +25,7 @@ backend/
 │   ├── __init__.py
 │   ├── main.py          # FastAPI app, CORS, router registration, error handlers
 │   ├── config.py        # Settings (pydantic-settings, reads .env)
+│   ├── dependencies.py  # Shared FastAPI dependencies (get_current_user)
 │   ├── database.py      # SQLAlchemy engine, SessionLocal, Base, get_db dependency
 │   ├── models/          # SQLAlchemy models (user.py, link.py)
 │   ├── schemas/         # Pydantic request/response schemas
@@ -32,7 +33,7 @@ backend/
 │   └── services/        # Business logic (auth_service.py, link_service.py)
 ├── alembic/             # Migrations
 ├── alembic.ini
-├── tests/               # pytest
+├── tests/               # pytest (conftest.py runs against TEST_DATABASE_URL)
 ├── requirements.txt
 └── .env.example
 ```
@@ -48,7 +49,7 @@ backend/
 
 ### Authentication (no passwords)
 - `POST /api/auth/login` body `{ "email": "user@example.com" }` → get-or-create the user → `200 { "access_token", "token_type": "bearer", "user": { "id", "email" } }`.
-- JWT: HS256, `sub` = user id, `exp` = now + `JWT_EXPIRE_MINUTES`. Signed with `JWT_SECRET`.
+- JWT: HS256, `sub` = user id (as a string), `exp` = now + `JWT_EXPIRE_MINUTES` (default 7 days). Signed with `JWT_SECRET`. No refresh tokens: on expiry the API returns `401` and the user logs in again.
 - `get_current_user` dependency reads `Authorization: Bearer <token>`; invalid/expired/missing → `401`.
 - `GET /api/auth/me` → current user.
 - Emails are normalized (trimmed, lower-cased) and validated (`EmailStr`).
@@ -75,10 +76,11 @@ All `/api/links` endpoints require a valid JWT and are scoped to `user_id`.
 
 ### `.env.example`
 ```
-DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkmanager
+DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase
+TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase_test
 JWT_SECRET=change-me-to-a-long-random-string
 JWT_ALGORITHM=HS256
-JWT_EXPIRE_MINUTES=1440
+JWT_EXPIRE_MINUTES=10080
 FRONTEND_ORIGIN=http://localhost:5173
 ```
 
@@ -136,11 +138,12 @@ Guidelines: rounded corners (~12px cards, ~8px inputs/buttons), soft warm shadow
 ---
 
 ## Running locally
-Prerequisites: Python 3.12+, Node 20+, PostgreSQL 16 running locally.
+Prerequisites: Python 3.13 (3.12+), Node 20+, PostgreSQL 16+ running locally. With Homebrew PostgreSQL, the DB user is usually your macOS username with no password.
 
 ```bash
 # Database
-createdb linkmanager
+createdb linkknoledgebase
+createdb linkknoledgebase_test   # used by pytest
 
 # Backend (http://localhost:8000, docs at /docs)
 cd backend

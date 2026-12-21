@@ -1,0 +1,61 @@
+"""Test setup: run the app against TEST_DATABASE_URL and roll back every test.
+
+The schema comes only from Alembic migrations. Each test runs inside an outer
+transaction; the app's session uses SAVEPOINTs, so its commits are undone at teardown.
+"""
+
+import os
+
+import pytest
+
+from app.config import BACKEND_DIR, Settings, get_settings
+
+_settings = Settings()
+if not _settings.test_database_url:
+    raise RuntimeError("TEST_DATABASE_URL is not set (see backend/.env.example).")
+if _settings.test_database_url == _settings.database_url:
+    raise RuntimeError("TEST_DATABASE_URL must point to a different database than DATABASE_URL.")
+
+# Must happen before app.database is imported, so the engine targets the test DB.
+os.environ["DATABASE_URL"] = _settings.test_database_url
+get_settings.cache_clear()
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+from app.database import engine, get_db  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def migrated_database() -> None:
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    config.set_main_option("sqlalchemy.url", _settings.test_database_url)
+    command.upgrade(config, "head")
+
+
+@pytest.fixture
+def db_session():
+    connection = engine.connect()
+    transaction = connection.begin()
+    session = Session(
+        bind=connection, join_transaction_mode="create_savepoint", expire_on_commit=False
+    )
+    try:
+        yield session
+    finally:
+        session.close()
+        transaction.rollback()
+        connection.close()
+
+
+@pytest.fixture
+def client(db_session):
+    app.dependency_overrides[get_db] = lambda: db_session
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
