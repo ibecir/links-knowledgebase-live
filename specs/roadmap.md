@@ -54,7 +54,7 @@ Spec: `specs/2026-12-22-sharing-teams/`.
 - Tests: team roles, view vs. edit, access ending when a share, membership or team is removed, and unknown emails.
 - **Done when:** a user can create a team, share one link with several users and teams from the UI, recipients see it under "Shared with me" with the right permission, nobody else can reach it, and `pytest` passes.
 
-### Phase 8 — Link health with n8n
+### Phase 8 — Link health with n8n ✅
 Spec: `specs/2026-12-22-n8n-link-health/`. Five workflows on the local n8n instance, stored in the repo under `n8n/`.
 - **App:** a link's `health` (`unchecked|ok|broken|unsure`), separate from the RAG `status`, + migration; a "Broken" badge on link cards.
 - **Check links:** shared sub-workflow that decides whether a URL works.
