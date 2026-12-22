@@ -28,6 +28,6 @@ Work on branch `feature/phase-8-n8n-link-health`. See [`requirements.md`](requir
 5.3 Once the credentials are added: test with a real sheet and the test recipient.
 
 ## 6. Docs, validation & commit
-6.1 `n8n/README.md`: setup, credentials, import, publishing, and turning off the test recipient. Link it from the root `README.md`.
+6.1 `n8n/README.md`: setup, credentials, import, publishing, and sending to real users. Link it from the root `README.md`.
 6.2 Run every check in [`validation.md`](validation.md) and mark Phase 8 done in `specs/roadmap.md`.
 6.3 Commit: `Phase 8: link health with n8n`.

@@ -12,7 +12,7 @@ Broken links are found automatically, in a Google Sheet on request and in Link M
 ## The workflows
 | # | Name in n8n | Starts | Does |
 |---|-------------|--------|------|
-| 1 | `LM · Check links` | Called by 2 and 3 | Takes URLs, returns `health` and `detail` for each |
+| 1 | `LM · Check links` | Called by 2, 3 and 5 | Takes URLs, returns `health`, `detail` and the page's title for each |
 | 2 | `LM · Google Sheet report` | A form asking for the sheet's URL | Reads the sheet's links and writes the result next to each one |
 | 3 | `LM · Scan database links` | By hand, or called by 4 | Checks every link in the database and stores its health |
 | 4 | `LM · Daily broken links email` | Every day at 08:00 | Runs 3, then sends each user with broken links one email |
@@ -20,20 +20,22 @@ Broken links are found automatically, in a Google Sheet on request and in Link M
 
 ### 1. Check links
 - Follows redirects, waits up to 15 seconds, and retries a failure twice before calling it broken.
-- Checks a few links at a time, with a pause between batches.
+- Checks a few links at a time, with a pause between batches, and reads only the start of each page.
+- After a timeout, the last try asks for the headers only, so a large file is not mistaken for a broken link.
 
 | Result | When |
 |--------|------|
 | `ok` | The final answer is 2xx |
 | `broken` | 404, 410, any other 4xx not listed below, 5xx, unknown host, refused connection, timeout, invalid certificate, or not an http/https URL |
 | `unsure` | 401, 403, 407, 429, 451 or 999: the site is there but refuses automated checks |
+| `unsure` | The name lookup failed temporarily, e.g. because this computer is offline |
 | `unsure` | The address is on the local machine or a private network; it is not requested |
 
 ### 2. Google Sheet report
 - The form takes the sheet's URL and, optionally, the tab's name (default: the first tab).
 - The first row holds the headers. Links are read from a column named `url`, `link` or `links` in any letter case.
 - Writes `health`, `detail` and `checked_at` on the same row, adding the columns if needed. Other columns are not touched, and a second run overwrites the previous result.
-- Without a link column, the run stops with a clear message.
+- Without a link column, the form ends with a clear message.
 
 ### 3. Scan database links
 - Checks each distinct URL once, even when several users saved it, and updates every link that has it.
@@ -42,10 +44,10 @@ Broken links are found automatically, in a Google Sheet on request and in Link M
 
 ### 4. Daily broken links email
 - One email per user, listing only links they own: title, URL, reason. No broken links, no email.
-- A `test_recipient` setting redirects every email to one address. It is on until you clear it, so test runs cannot reach real users.
+- Two settings in the workflow keep test runs away from real users: until `send_to_users` is turned on, every email goes to `test_recipient`, and the run stops if that is empty.
 
 ### 5. Fill in missing titles
-- Only for links with no title whose health is not `broken`. HTML pages only; the title is trimmed to 255 characters.
+- Only for links with no title whose health is not `broken`. Uses workflow 1, which also reads the title. HTML pages only; the title is trimmed to 255 characters.
 - Never overwrites a title, including one the user adds while the workflow runs.
 
 ## App changes
@@ -58,6 +60,7 @@ Broken links are found automatically, in a Google Sheet on request and in Link M
 - A "check now" button in the app, and any call from the app to n8n.
 - Email preferences or unsubscribe, and reporting a shared link to its recipients.
 - Alerts when a workflow itself fails; n8n's execution list shows it.
+- Hiding this computer's network from every trick: a public address that redirects to a private one is still followed. Nothing from the answer is shown except a page title.
 - Making n8n reachable from the internet, or running it for this project.
 
 ## What is needed from you

@@ -59,6 +59,9 @@ cd backend && source .venv/bin/activate && pytest   # API tests (needs linkknole
 cd frontend && npm run lint && npm run build        # lint + production build
 ```
 
+### 6. Link checks with n8n (optional)
+n8n workflows find broken links, email their owners and check links in a Google Sheet. See [`n8n/README.md`](n8n/README.md).
+
 ## Configuration
 | File | Variable | Default | Purpose |
 |------|----------|---------|---------|

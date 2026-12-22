@@ -22,7 +22,7 @@ Run against a temporary database.
 
 ## 4. Daily email, without sending
 - [ ] Two users with broken links produce two emails, each with only that user's links. A user without broken links produces none.
-- [ ] With `test_recipient` set, every email is addressed to it.
+- [ ] Until `send_to_users` is on, every email is addressed to `test_recipient`, and an empty one stops the run.
 - [ ] A title containing HTML is shown as text.
 
 ## 5. With Google credentials

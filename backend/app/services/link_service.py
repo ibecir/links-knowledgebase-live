@@ -14,7 +14,7 @@ from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Link, LinkShare, SharePermission, TeamMember, User
+from app.models import Link, LinkHealth, LinkShare, SharePermission, TeamMember, User
 
 EDITABLE_FIELDS = frozenset({"url", "title", "description"})
 
@@ -113,6 +113,11 @@ def update_link(db: Session, user: User, link_id: int, changes: Mapping[str, Any
     if permission != SharePermission.EDIT:
         raise LinkForbiddenError
     is_owner = link.user_id == user.id
+    if changes.get("url", link.url) != link.url:
+        # The last check was about the old URL.
+        link.health = LinkHealth.UNCHECKED
+        link.health_detail = None
+        link.health_checked_at = None
     for field, value in changes.items():
         setattr(link, field, value)
     try:

@@ -1,0 +1,240 @@
+{
+  "id": "LMdailyEmail0001",
+  "name": "LM · Daily broken links email",
+  "active": false,
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -340
+      ],
+      "parameters": {
+        "content": "## Daily broken links email\nEvery day at 08:00: checks all links, then sends each user one email listing their own broken ones.\n\n**Settings:** while `send_to_users` is off, every email goes to `test_recipient`.\n\n**Needs:** a Gmail credential in *Send email*.",
+        "width": 420,
+        "height": 280
+      }
+    },
+    {
+      "id": "every-day-at-08:00",
+      "name": "Every day at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -80
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "run-by-hand",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "send_to_users",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "s2",
+              "name": "test_recipient",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "scan-database-links",
+      "name": "Scan database links",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "LMscanDatabase01",
+          "cachedResultName": "LM · Scan database links"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "get-broken-links-by-user",
+      "name": "Get broken links by user",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT u.email,\n       json_agg(json_build_object('title', l.title, 'url', l.url, 'detail', l.health_detail)\n                ORDER BY l.created_at DESC) AS links\nFROM links l\nJOIN users u ON u.id = l.user_id\nWHERE l.health = 'broken'\nGROUP BY u.email\nORDER BY u.email",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LMpostgresCred01",
+          "name": "Link Manager DB"
+        }
+      }
+    },
+    {
+      "id": "write-emails",
+      "name": "Write emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One email per user. Titles and URLs come from users, so they are escaped.\nconst { send_to_users: sendToUsers, test_recipient: testRecipient } = $('Settings').first().json;\nif (!sendToUsers && !testRecipient) {\n  throw new Error('Fill in test_recipient in the Settings node, or turn on send_to_users.');\n}\nconst escape = (text) => String(text ?? '').replace(/[&<>\"']/g, (c) => `&#${c.charCodeAt(0)};`);\n\nreturn $input.all().map(({ json: { email, links } }) => {\n  const count = links.length === 1 ? '1 broken link' : `${links.length} broken links`;\n  const rows = links.map((link) => `\n    <li style=\"margin-bottom:12px\">\n      <strong>${escape(link.title || link.url)}</strong><br>\n      <a href=\"${escape(link.url)}\" style=\"color:#4285F4\">${escape(link.url)}</a><br>\n      <span style=\"color:#A52714\">${escape(link.detail)}</span>\n    </li>`).join('');\n  return {\n    json: {\n      to: sendToUsers ? email : testRecipient,\n      subject: sendToUsers ? `You have ${count}` : `[Test for ${email}] You have ${count}`,\n      html: `<div style=\"font-family:Arial,sans-serif;color:#3C3633;max-width:560px\">\n  <h2 style=\"color:#EA4335\">Link Manager</h2>\n  <p>We checked your saved links today and could not open ${links.length === 1 ? 'this one' : 'these'}:</p>\n  <ul style=\"padding-left:20px;overflow-wrap:anywhere\">${rows}\n  </ul>\n  <p style=\"color:#7A6E66\">Sign in to Link Manager to update or delete ${links.length === 1 ? 'it' : 'them'}.</p>\n</div>`,\n    },\n  };\n});\n"
+      }
+    },
+    {
+      "id": "send-email",
+      "name": "Send email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Link Manager"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Scan database links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan database links": {
+      "main": [
+        [
+          {
+            "node": "Get broken links by user",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get broken links by user": {
+      "main": [
+        [
+          {
+            "node": "Write emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write emails": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Sarajevo"
+  }
+}
