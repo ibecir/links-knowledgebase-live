@@ -27,10 +27,10 @@ backend/
 │   ├── config.py        # Settings (pydantic-settings, reads .env)
 │   ├── dependencies.py  # Shared FastAPI dependencies (get_current_user)
 │   ├── database.py      # SQLAlchemy engine, SessionLocal, Base, get_db dependency
-│   ├── models/          # SQLAlchemy models (user.py, link.py)
+│   ├── models/          # SQLAlchemy models (user.py, link.py, team.py, link_share.py)
 │   ├── schemas/         # Pydantic request/response schemas
-│   ├── routers/         # Thin HTTP layer (auth.py, links.py, health.py)
-│   └── services/        # Business logic (auth_service.py, link_service.py)
+│   ├── routers/         # Thin HTTP layer (auth.py, links.py, shares.py, teams.py, health.py)
+│   └── services/        # Business logic (auth_service.py, link_service.py, share_service.py, team_service.py)
 ├── alembic/             # Migrations
 ├── alembic.ini
 ├── tests/               # pytest (conftest.py runs against TEST_DATABASE_URL)
@@ -40,7 +40,7 @@ backend/
 
 ### Rules
 - **All responses are JSON**, including errors. Error shape: `{"detail": "<message>"}` (FastAPI's default; validation errors keep FastAPI's 422 list format).
-- **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `404` not found (also for another user's link), `409` duplicate, `422` validation error.
+- **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `403` visible to the user but not allowed (e.g. editing a view-only link), `404` not found (also for a link or team the user has no access to), `409` duplicate, `422` validation error.
 - **Pydantic** for every request body and response model (`response_model=`).
 - **SQLAlchemy** as the ORM; no raw SQL in routers.
 - **CORS middleware** allows the frontend origin from `FRONTEND_ORIGIN` (default `http://localhost:5173`).
@@ -54,25 +54,58 @@ backend/
 - `GET /api/auth/me` → current user.
 - Emails are normalized (trimmed, lower-cased) and validated (`EmailStr`).
 
-### API (MVP)
+### API
 | Method | Path                 | Description                     | Success |
 |--------|----------------------|---------------------------------|---------|
 | GET    | `/api/health`        | Health check                    | 200     |
 | POST   | `/api/auth/login`    | Email login, returns JWT        | 200     |
 | GET    | `/api/auth/me`       | Current user                    | 200     |
-| GET    | `/api/links`         | List current user's links       | 200     |
+| GET    | `/api/links`         | List current user's own links   | 200     |
 | POST   | `/api/links`         | Create link (status `pending`)  | 201     |
 | GET    | `/api/links/{id}`    | Get one link                    | 200     |
 | PUT    | `/api/links/{id}`    | Replace url/title/description   | 200     |
 | PATCH  | `/api/links/{id}`    | Partial update                  | 200     |
 | DELETE | `/api/links/{id}`    | Delete link                     | 204     |
 
-All `/api/links` endpoints require a valid JWT and are scoped to `user_id`.
+| GET    | `/api/links/shared`  | List links shared with me       | 200     |
+| GET    | `/api/links/{id}/shares` | List a link's shares        | 200     |
+| POST   | `/api/links/{id}/shares` | Share with a user or team   | 201     |
+| PATCH  | `/api/links/{id}/shares/{share_id}` | Change the permission | 200 |
+| DELETE | `/api/links/{id}/shares/{share_id}` | Stop sharing     | 204     |
+| GET    | `/api/teams`         | List teams I belong to, with members | 200 |
+| POST   | `/api/teams`         | Create a team                   | 201     |
+| PATCH  | `/api/teams/{id}`    | Rename a team                   | 200     |
+| DELETE | `/api/teams/{id}`    | Delete a team                   | 204     |
+| POST   | `/api/teams/{id}/members` | Add a member by email      | 201     |
+| DELETE | `/api/teams/{id}/members/{user_id}` | Remove a member, or leave | 204 |
+
+All `/api/links` and `/api/teams` endpoints require a valid JWT.
+
+### Access rules
+| Action | Link owner | `edit` share | `view` share | No access |
+|--------|------------|--------------|--------------|-----------|
+| Get a link | ✓ | ✓ | ✓ | `404` |
+| PUT / PATCH a link | ✓ | ✓ | `403` | `404` |
+| Delete a link, manage its shares | ✓ | `403` | `403` | `404` |
+
+| Action | Team owner | Member | Not a member |
+|--------|------------|--------|--------------|
+| See the team and its members, share own links with it | ✓ | ✓ | `404` |
+| Rename, delete, add or remove members | ✓ | `403` | `404` |
+| Leave | `400` (delete the team instead) | ✓ | `404` |
+
+- A share reaches a user directly or through a team they belong to; the strongest permission wins.
+- When a member leaves or is removed, their own links stop being shared with that team.
+- Permissions are checked before a user is created for an unknown email, so a refused request creates nothing.
 
 ### Data model
 - **users**: `id` (PK), `email` (unique, not null), `created_at`.
 - **links**: `id` (PK), `user_id` (FK → users.id, on delete cascade), `url` (not null), `title` (nullable), `description` (nullable), `status` (enum `pending|processing|ingested|failed`, default `pending`), `created_at`, `updated_at`.
-- Unique constraint `(user_id, url)` → duplicates return `409`.
+- **teams**: `id` (PK), `owner_id` (FK → users.id), `name` (≤ 100 chars, trimmed, not blank), `created_at`. Unique `(owner_id, name)`.
+- **team_members**: `team_id` + `user_id` (composite PK, both FKs), `created_at`. The owner is also stored as a member.
+- **link_shares**: `id` (PK), `link_id` (FK), `user_id` (FK, nullable), `team_id` (FK, nullable), `permission` (enum `view|edit`), `created_at`. A check constraint requires exactly one of `user_id`/`team_id`. Unique `(link_id, user_id)` and `(link_id, team_id)`.
+- Every foreign key is on delete cascade.
+- Links have a unique constraint `(user_id, url)` → duplicates return `409`.
 - `url` must be an absolute `http`/`https` URL (Pydantic `HttpUrl`, max 2083 chars). It is stored normalized: scheme and host lower-cased, a `/` added to a bare domain, so `https://Example.com` and `https://example.com/` are the same link.
 - `title` (≤ 255 chars) and `description` (≤ 2000 chars) are trimmed; empty values are stored as `null`.
 - Link request bodies reject unknown fields (`422`); clients cannot set `status`.
@@ -96,9 +129,9 @@ FRONTEND_ORIGIN=http://localhost:5173
 ```
 frontend/
 ├── src/
-│   ├── components/      # Reusable UI (LinkCard, LinkForm, StatusBadge, Spinner, ErrorMessage, Layout)
-│   ├── pages/           # LoginPage, LinksPage
-│   ├── hooks/           # useLinks (fetch + loading/error state)
+│   ├── components/      # Reusable UI (LinkCard, LinkForm, LinkTabs, SharePanel, TeamCard, StatusBadge, Spinner, ErrorMessage, Layout)
+│   ├── pages/           # LoginPage, LinksPage, SharedLinksPage, TeamsPage
+│   ├── hooks/           # useLinks, useSharedLinks, useTeams (fetch + loading/error state)
 │   ├── services/
 │   │   └── api.js       # ALL API calls centralized here
 │   ├── context/         # Zustand store(s): authStore.js (user + token)
@@ -113,6 +146,7 @@ frontend/
 - **Every HTTP call goes through `services/api.js`**: one `fetch` wrapper that prefixes `VITE_API_BASE_URL`, adds the `Bearer` token, parses JSON, throws readable errors from `detail`, and logs out on `401`.
 - **Loading and error states** for every async operation (list, create, update, delete, login).
 - **Add/edit/delete inline:** `LinkForm` is used both to create (top of the list) and to edit (in place of the card); delete is confirmed inside the card. After a mutation the list is updated from the API response, without refetching.
+- **Sharing:** `/` lists the user's own links and `/shared` the links shared with them, switched by tabs; `/teams` manages teams. Sharing happens in a panel inside the user's own link card. Actions the user is not allowed to do are not shown.
 - **Mobile-first, responsive** layout (single column on phones, wider container on desktop).
 - **Clean, minimal UI** — no unnecessary components, animations or libraries.
 

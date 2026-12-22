@@ -43,13 +43,24 @@ Delivered together as one phase (`specs/2026-12-21-link-management/`).
 - **Integration & docs (6):** end-to-end manual check (two different emails, full CRUD each), finalize root `README.md` run instructions, confirm both `.env.example` files.
 - **Done when:** links can be created, edited and deleted from the UI on a phone-sized screen, and a fresh clone can be run by following the README only.
 
+## After the MVP
+
+### Phase 7 — Teams & link sharing
+Spec: `specs/2026-12-22-sharing-teams/`.
+- **Data:** `teams`, `team_members` and `link_shares` tables + migration.
+- **Teams API:** create, list, rename and delete teams; add and remove members; leave a team.
+- **Sharing API:** share a link with a user (by email) or a team as `view` or `edit`; list, change and remove shares; list the links shared with me. Recipients can read a link, and update it with `edit`.
+- **Frontend:** Teams page, "My links" / "Shared with me" tabs, and a share panel on the user's own link cards.
+- Tests: team roles, view vs. edit, access ending when a share, membership or team is removed, and unknown emails.
+- **Done when:** a user can create a team, share one link with several users and teams from the UI, recipients see it under "Shared with me" with the right permission, nobody else can reach it, and `pytest` passes.
+
 ## Future (high level)
 
-### Phase 7 — RAG ingestion
+### Phase 8 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 8 — Ask your links
+### Phase 9 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 9 — MCP tool
+### Phase 10 — MCP tool
 - MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.
