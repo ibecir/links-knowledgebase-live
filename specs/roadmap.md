@@ -50,7 +50,7 @@ Spec: `specs/2026-12-22-sharing-teams/`.
 - **Data:** `teams`, `team_members` and `link_shares` tables + migration.
 - **Teams API:** create, list, rename and delete teams; add and remove members; leave a team.
 - **Sharing API:** share a link with a user (by email) or a team as `view` or `edit`; list, change and remove shares; list the links shared with me. Recipients can read a link, and update it with `edit`.
-- **Frontend:** Teams page, "My links" / "Shared with me" tabs, and a share panel on the user's own link cards.
+- **Frontend:** Teams page, "My links" / "Shared with me" tabs, and sharing from the user's own link cards. Forms and confirmations open in modals.
 - Tests: team roles, view vs. edit, access ending when a share, membership or team is removed, and unknown emails.
 - **Done when:** a user can create a team, share one link with several users and teams from the UI, recipients see it under "Shared with me" with the right permission, nobody else can reach it, and `pytest` passes.
 

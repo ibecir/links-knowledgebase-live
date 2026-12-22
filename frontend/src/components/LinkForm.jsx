@@ -65,7 +65,7 @@ export default function LinkForm({ initial, submitLabel, onSubmit, onCancel }) {
   const id = initial?.id ?? 'new'
 
   return (
-    <form className="form link-form" onSubmit={handleSubmit} noValidate>
+    <form className="form" onSubmit={handleSubmit} noValidate>
       <div className="field">
         <label htmlFor={`url-${id}`} className="label">URL</label>
         <input
@@ -77,7 +77,7 @@ export default function LinkForm({ initial, submitLabel, onSubmit, onCancel }) {
           onChange={handleChange}
           placeholder="https://example.com/article"
           aria-invalid={Boolean(errors.url)}
-          autoFocus
+          data-autofocus
           required
         />
         {errors.url && <span className="field-error">{errors.url}</span>}

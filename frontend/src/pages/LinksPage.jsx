@@ -3,6 +3,7 @@ import ErrorMessage from '../components/ErrorMessage.jsx'
 import LinkCard from '../components/LinkCard.jsx'
 import LinkForm from '../components/LinkForm.jsx'
 import LinkTabs from '../components/LinkTabs.jsx'
+import Modal from '../components/Modal.jsx'
 import Spinner from '../components/Spinner.jsx'
 import { useLinks } from '../hooks/useLinks.js'
 
@@ -19,7 +20,7 @@ export default function LinksPage() {
     <section>
       <div className="page-head">
         <h1 className="page-title">Links</h1>
-        {!adding && !loading && !error && (
+        {!loading && !error && (
           <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
             Add link
           </button>
@@ -28,10 +29,9 @@ export default function LinksPage() {
       <LinkTabs />
 
       {adding && (
-        <div className="card add-card">
-          <h2 className="link-title">Add a link</h2>
+        <Modal title="Add a link" onClose={() => setAdding(false)}>
           <LinkForm submitLabel="Save link" onSubmit={handleCreate} onCancel={() => setAdding(false)} />
-        </div>
+        </Modal>
       )}
 
       {loading ? (
@@ -39,12 +39,10 @@ export default function LinksPage() {
       ) : error ? (
         <ErrorMessage message={error} onRetry={reload} />
       ) : links.length === 0 ? (
-        !adding && (
-          <div className="card empty">
-            <p>No links yet.</p>
-            <p className="muted">Use “Add link” to save your first one.</p>
-          </div>
-        )
+        <div className="card empty">
+          <p>No links yet.</p>
+          <p className="muted">Use “Add link” to save your first one.</p>
+        </div>
       ) : (
         <ul className="link-list">
           {links.map((link) => (

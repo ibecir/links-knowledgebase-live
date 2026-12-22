@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useShares } from '../hooks/useShares.js'
 import { useTeams } from '../hooks/useTeams.js'
 import ErrorMessage from './ErrorMessage.jsx'
+import Modal from './Modal.jsx'
 import Spinner from './Spinner.jsx'
 
 const PERSON = 'person'
@@ -16,7 +17,7 @@ function PermissionOptions() {
 }
 
 // Shares one of the user's own links with people and teams, and lists its shares.
-export default function SharePanel({ linkId, onClose }) {
+export default function ShareModal({ linkId, linkName, onClose }) {
   const { shares, loading, error, reload, addShare, updateShare, removeShare } = useShares(linkId)
   const { teams, loading: teamsLoading, error: teamsError, reload: reloadTeams } = useTeams()
   const [target, setTarget] = useState(PERSON) // PERSON or a team id
@@ -72,6 +73,7 @@ export default function SharePanel({ linkId, onClose }) {
               className="input"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
+              autoFocus // the form appears after loading, when the modal is already open
             >
               <option value={PERSON}>A person</option>
               {availableTeams.map((team) => (
@@ -147,14 +149,13 @@ export default function SharePanel({ linkId, onClose }) {
   }
 
   return (
-    <section className="share-panel" aria-label="Share this link">
-      <h3 className="panel-title">Share this link</h3>
+    <Modal title={`Share “${linkName}”`} onClose={onClose}>
       {content}
       <div className="actions">
         <button type="button" className="btn btn-secondary" onClick={onClose}>
           Done
         </button>
       </div>
-    </section>
+    </Modal>
   )
 }

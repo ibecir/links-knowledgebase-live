@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import ErrorMessage from './ErrorMessage.jsx'
+import ConfirmModal from './ConfirmModal.jsx'
 import LinkForm from './LinkForm.jsx'
-import SharePanel from './SharePanel.jsx'
+import Modal from './Modal.jsx'
+import ShareModal from './ShareModal.jsx'
 import StatusBadge from './StatusBadge.jsx'
 
 // How a shared link reached the user, e.g. "directly and via Research, Design".
@@ -16,33 +17,13 @@ function sharedVia({ shared_directly: directly, teams }) {
 export default function LinkCard({ link, onUpdate, onDelete }) {
   const isOwner = link.owner_email === undefined
   const canEdit = isOwner || link.permission === 'edit'
-  const [mode, setMode] = useState('view') // view | edit | share | confirm-delete
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState(null)
+  const [modal, setModal] = useState(null) // null | edit | share | delete
+  const close = () => setModal(null)
+  const name = link.title || link.url
 
   async function handleSave(data) {
     await onUpdate(link.id, data)
-    setMode('view')
-  }
-
-  async function handleDelete() {
-    setDeleting(true)
-    setError(null)
-    try {
-      await onDelete(link.id) // on success the card is removed from the list
-    } catch (err) {
-      setError(err.message)
-      setDeleting(false)
-    }
-  }
-
-  if (mode === 'edit') {
-    return (
-      <article className="card link-card">
-        <h2 className="link-title">Edit link</h2>
-        <LinkForm initial={link} submitLabel="Save" onSubmit={handleSave} onCancel={() => setMode('view')} />
-      </article>
-    )
+    close()
   }
 
   const anchor = (
@@ -52,63 +33,57 @@ export default function LinkCard({ link, onUpdate, onDelete }) {
   )
 
   return (
-    <article className="card link-card">
-      <div className="link-card-head">
-        {/* Without a title, the URL itself is the heading (shown once, not twice). */}
-        <h2 className="link-title">{link.title || anchor}</h2>
-        <StatusBadge status={link.status} />
-      </div>
-      {link.title && anchor}
-      {link.description && <p className="link-description">{link.description}</p>}
-      <time className="link-date" dateTime={link.created_at}>
-        Saved {new Date(link.created_at).toLocaleDateString()}
-      </time>
-      {!isOwner && (
-        <p className="link-shared">
-          Shared by {link.owner_email}
-          {sharedVia(link)} · {canEdit ? 'Can edit' : 'Can view'}
-        </p>
-      )}
-      <ErrorMessage message={error} />
-      {mode === 'share' && <SharePanel linkId={link.id} onClose={() => setMode('view')} />}
-      {mode === 'confirm-delete' ? (
-        <div className="actions confirm">
-          <span className="confirm-text">Delete this link?</span>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              setMode('view')
-              setError(null)
-            }}
-            disabled={deleting}
-          >
-            Cancel
-          </button>
-          <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={deleting}>
-            {deleting ? 'Deleting…' : 'Delete'}
-          </button>
+    <>
+      <article className="card link-card">
+        <div className="link-card-head">
+          {/* Without a title, the URL itself is the heading (shown once, not twice). */}
+          <h2 className="link-title">{link.title || anchor}</h2>
+          <StatusBadge status={link.status} />
         </div>
-      ) : (
-        mode === 'view' &&
-        canEdit && (
+        {link.title && anchor}
+        {link.description && <p className="link-description">{link.description}</p>}
+        <time className="link-date" dateTime={link.created_at}>
+          Saved {new Date(link.created_at).toLocaleDateString()}
+        </time>
+        {!isOwner && (
+          <p className="link-shared">
+            Shared by {link.owner_email}
+            {sharedVia(link)} · {canEdit ? 'Can edit' : 'Can view'}
+          </p>
+        )}
+        {canEdit && (
           <div className="actions">
             {isOwner && (
-              <button type="button" className="btn btn-secondary" onClick={() => setMode('share')}>
+              <button type="button" className="btn btn-secondary" onClick={() => setModal('share')}>
                 Share
               </button>
             )}
-            <button type="button" className="btn btn-secondary" onClick={() => setMode('edit')}>
+            <button type="button" className="btn btn-secondary" onClick={() => setModal('edit')}>
               Edit
             </button>
             {isOwner && (
-              <button type="button" className="btn btn-secondary" onClick={() => setMode('confirm-delete')}>
+              <button type="button" className="btn btn-secondary" onClick={() => setModal('delete')}>
                 Delete
               </button>
             )}
           </div>
-        )
+        )}
+      </article>
+      {modal === 'share' && <ShareModal linkId={link.id} linkName={name} onClose={close} />}
+      {modal === 'edit' && (
+        <Modal title="Edit link" onClose={close}>
+          <LinkForm initial={link} submitLabel="Save" onSubmit={handleSave} onCancel={close} />
+        </Modal>
       )}
-    </article>
+      {modal === 'delete' && (
+        <ConfirmModal
+          title="Delete this link?"
+          text={`“${name}” will be deleted for you and for everyone it is shared with.`}
+          confirmLabel="Delete"
+          onConfirm={() => onDelete(link.id)}
+          onClose={close}
+        />
+      )}
+    </>
   )
 }

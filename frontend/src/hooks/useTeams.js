@@ -2,6 +2,8 @@ import { useCallback } from 'react'
 import * as api from '../services/api.js'
 import { useList } from './useList.js'
 
+export const TEAM_NAME_MAX = 100
+
 const byName = (a, b) => a.name.localeCompare(b.name)
 
 // The teams the current user belongs to, with actions that keep the list in sync.

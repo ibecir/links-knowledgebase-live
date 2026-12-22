@@ -25,14 +25,15 @@ A signed-in user can create teams, share any of their links with several people 
 
 **Frontend**
 - "Links" and "Teams" navigation; "My links" and "Shared with me" tabs.
-- A Share button and panel on the user's own cards. Shared cards show who shared them, through what, and the permission.
+- A Share button on the user's own cards. Shared cards show who shared them, through what, and the permission.
 - A Teams page for everything under **Teams** above.
+- Every form and confirmation opens in a modal, including the existing add, edit and delete link actions.
 
 ### Out of scope
 - Email notifications, invitations to accept or decline, public links.
 - Transferring team ownership, extra roles, nested teams.
 - Re-sharing by recipients, or hiding a link that was shared with you.
-- A share count on link cards; the share panel shows the shares.
+- A share count on link cards; the share modal shows the shares.
 - A frontend test framework (as in Phase 3, D3).
 
 ## API contract
@@ -68,3 +69,5 @@ Bodies reject unknown fields (`422`). Status codes for each role are in the acce
 | D10 | One `link_shares` table with a user **or** a team target, enforced by a check constraint | One place for permissions, and the database rejects invalid rows. |
 | D11 | An editor's url change is still checked against the **owner's** list, with its own `409` message | The unique constraint belongs to the owner. "You have already saved this URL" would be wrong for an editor. |
 | D12 | Members can see each other's emails | Email is the only identity in the app. |
+| D13 | Forms and confirmations open in modals, replacing the inline forms (also D2 and D6 of Phases 4–6) | Your decision after reviewing the first version. Lists stay calm and the action gets full focus. |
+| D14 | Modals use the native `<dialog>` element | Focus handling, Esc and the backdrop come with the browser, so no dependency is needed. |

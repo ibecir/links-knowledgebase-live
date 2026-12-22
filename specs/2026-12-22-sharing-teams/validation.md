@@ -40,10 +40,12 @@ Run both apps against a temporary database. Users: A, B, C, and D who has never 
 - [ ] D signs in for the first time and sees the link.
 - [ ] A changes a permission and stops sharing; the recipient sees both after a reload.
 - [ ] B shares a link with the team, then leaves: B loses A's link and A loses B's.
-- [ ] Errors (sharing with yourself, a duplicate share, a duplicate team name) show next to the form that caused them.
+- [ ] Errors (sharing with yourself, a duplicate share, a duplicate team name) show inside the modal, which stays open with the input kept.
+- [ ] Every form and confirmation opens in a modal. Esc, Cancel and the close button close it without changes; clicking outside does not close it.
+- [ ] Focus starts on the first field (or Cancel in a confirmation) and returns to the button that opened the modal.
 
 ## 5. Layout
-- [ ] No horizontal scroll at 375, 768 and 1280px on My links with the share panel open, Shared with me, and Teams.
+- [ ] No horizontal scroll at 375, 768 and 1280px on My links, Shared with me and Teams, and with the share, add link and add member modals open.
 - [ ] No unexpected errors in the browser console.
 
 ## 6. Rules & scope
