@@ -1,16 +1,18 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr
+
+
+def _normalize_email(value: object) -> object:
+    return value.strip().lower() if isinstance(value, str) else value
+
+
+NormalizedEmail = Annotated[EmailStr, BeforeValidator(_normalize_email)]
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def normalize(cls, value: object) -> object:
-        return value.strip().lower() if isinstance(value, str) else value
+    email: NormalizedEmail
 
 
 class UserOut(BaseModel):

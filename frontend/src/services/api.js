@@ -66,3 +66,19 @@ export const getLink = (id) => request(`/links/${id}`)
 export const createLink = (data) => request('/links', { method: 'POST', body: data })
 export const updateLink = (id, data) => request(`/links/${id}`, { method: 'PATCH', body: data })
 export const deleteLink = (id) => request(`/links/${id}`, { method: 'DELETE' })
+
+// Sharing
+export const getSharedLinks = () => request('/links/shared')
+export const getShares = (linkId) => request(`/links/${linkId}/shares`)
+export const createShare = (linkId, data) => request(`/links/${linkId}/shares`, { method: 'POST', body: data })
+export const updateShare = (linkId, shareId, data) =>
+  request(`/links/${linkId}/shares/${shareId}`, { method: 'PATCH', body: data })
+export const deleteShare = (linkId, shareId) => request(`/links/${linkId}/shares/${shareId}`, { method: 'DELETE' })
+
+// Teams
+export const getTeams = () => request('/teams')
+export const createTeam = (data) => request('/teams', { method: 'POST', body: data })
+export const updateTeam = (id, data) => request(`/teams/${id}`, { method: 'PATCH', body: data })
+export const deleteTeam = (id) => request(`/teams/${id}`, { method: 'DELETE' })
+export const addTeamMember = (id, email) => request(`/teams/${id}/members`, { method: 'POST', body: { email } })
+export const removeTeamMember = (id, userId) => request(`/teams/${id}/members/${userId}`, { method: 'DELETE' })

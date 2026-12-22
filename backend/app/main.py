@@ -5,8 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, health, links
-from app.services.link_service import DuplicateLinkError, LinkNotFoundError
+from app.routers import auth, health, links, shares, teams
+from app.services import link_service, share_service, team_service
 
 logger = logging.getLogger(__name__)
 
@@ -30,16 +30,39 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
-@app.exception_handler(LinkNotFoundError)
-async def link_not_found_handler(request: Request, exc: LinkNotFoundError) -> JSONResponse:
-    return JSONResponse(status_code=404, content={"detail": "Link not found"})
+# Service exceptions and the response each one becomes.
+SERVICE_ERRORS: dict[type[Exception], tuple[int, str]] = {
+    link_service.LinkNotFoundError: (404, "Link not found"),
+    link_service.LinkForbiddenError: (403, "You do not have permission to do this with this link"),
+    link_service.DuplicateLinkError: (409, "You have already saved this URL"),
+    link_service.OwnerDuplicateLinkError: (409, "The link's owner has already saved this URL"),
+    share_service.ShareNotFoundError: (404, "Share not found"),
+    share_service.AlreadySharedError: (409, "The link is already shared with them"),
+    share_service.ShareWithSelfError: (400, "You cannot share a link with yourself"),
+    team_service.TeamNotFoundError: (404, "Team not found"),
+    team_service.NotTeamOwnerError: (403, "Only the team's owner can do this"),
+    team_service.DuplicateTeamError: (409, "You already have a team with this name"),
+    team_service.MemberNotFoundError: (404, "Member not found"),
+    team_service.AlreadyMemberError: (409, "This person is already in the team"),
+    team_service.OwnerCannotLeaveError: (
+        400,
+        "The owner cannot leave the team. Delete the team instead",
+    ),
+}
 
 
-@app.exception_handler(DuplicateLinkError)
-async def duplicate_link_handler(request: Request, exc: DuplicateLinkError) -> JSONResponse:
-    return JSONResponse(status_code=409, content={"detail": "You have already saved this URL"})
+async def service_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    status_code, detail = SERVICE_ERRORS[type(exc)]
+    return JSONResponse(status_code=status_code, content={"detail": detail})
+
+
+for error in SERVICE_ERRORS:
+    app.add_exception_handler(error, service_error_handler)
 
 
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+# Before links, so /links/shared is not read as a link id.
+app.include_router(shares.router, prefix="/api")
 app.include_router(links.router, prefix="/api")
+app.include_router(teams.router, prefix="/api")

@@ -45,7 +45,7 @@ Delivered together as one phase (`specs/2026-12-21-link-management/`).
 
 ## After the MVP
 
-### Phase 7 — Teams & link sharing
+### Phase 7 — Teams & link sharing ✅
 Spec: `specs/2026-12-22-sharing-teams/`.
 - **Data:** `teams`, `team_members` and `link_shares` tables + migration.
 - **Teams API:** create, list, rename and delete teams; add and remove members; leave a team.

@@ -104,6 +104,7 @@ a {
 }
 
 .page-head {
+  min-height: 46px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -117,6 +118,76 @@ a {
 
 .add-card {
   margin-bottom: 16px;
+}
+
+/* Navigation and tabs */
+.nav {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.nav-link,
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.nav-link {
+  border-radius: var(--radius-control);
+}
+
+.nav-link:hover,
+.nav-link.active {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.tab {
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--google-red);
+}
+
+/* On phones the navigation gets its own row under the brand and account. */
+@media (max-width: 639px) {
+  .header-inner {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-top: 8px;
+    padding-bottom: 4px;
+  }
+
+  .header-user {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .nav {
+    order: 1;
+    width: 100%;
+    margin-left: -12px;
+  }
 }
 
 /* Cards */
@@ -167,6 +238,11 @@ a {
 
 .input:focus {
   border-color: var(--google-blue);
+}
+
+/* Browsers size selects differently from text inputs. */
+select.input {
+  min-height: 46px;
 }
 
 textarea.input {
@@ -369,6 +445,79 @@ textarea.input {
 .link-date {
   font-size: 0.8125rem;
   color: var(--text-muted);
+}
+
+.link-shared {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Share panel and teams */
+.share-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Fields side by side when there is room, stacked on phones. */
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.inline-form .field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.row-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.row-name {
+  flex: 1 1 100px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* On phones a share's name takes the full width, with its controls below. */
+@media (max-width: 639px) {
+  .share-panel .row-name {
+    flex-basis: 100%;
+  }
+}
+
+.row .input {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 8px;
+  font-size: 0.875rem;
 }
 
 @media (min-width: 640px) {

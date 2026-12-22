@@ -2,31 +2,7 @@ from datetime import datetime
 
 import pytest
 
-
-def auth_header(client, email):
-    token = client.post("/api/auth/login", json={"email": email}).json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
-
-
-@pytest.fixture
-def alice(client):
-    return auth_header(client, "alice@example.com")
-
-
-@pytest.fixture
-def bob(client):
-    return auth_header(client, "bob@example.com")
-
-
-def create(client, headers, **fields):
-    response = client.post("/api/links", json=fields, headers=headers)
-    assert response.status_code == 201, response.text
-    return response.json()
-
-
-def assert_error(response, status_code):
-    assert response.status_code == status_code
-    assert "detail" in response.json()
+from tests.helpers import assert_error, create
 
 
 # ---------- auth ----------

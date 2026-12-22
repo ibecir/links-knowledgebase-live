@@ -27,10 +27,10 @@ Work on branch `feature/phase-7-sharing-teams`. See [`requirements.md`](requirem
 5.2 `tests/test_teams.py` and `tests/test_shares.py`: every case in [`validation.md`](validation.md) §2.
 
 ## 6. Frontend (`frontend/src/`)
-6.1 `services/api.js`: a function per endpoint.
+6.1 `services/api.js`: a function per endpoint. `hooks/useList.js`: move the fetch, loading and error state out of `useLinks`, so every list hook shares it.
 6.2 `Layout` navigation, the `/shared` and `/teams` routes, `LinkTabs`.
-6.3 `useTeams`, `TeamsPage`, `TeamCard`.
-6.4 `SharePanel`, and the Share button on `LinkCard`.
+6.3 `useTeams`, `TeamsPage`, `TeamCard`, and `TeamForm` (create and rename).
+6.4 `useShares`, `SharePanel`, and the Share button on `LinkCard`.
 6.5 `useSharedLinks`, `SharedLinksPage`, and sharing details and permissions on `LinkCard`.
 6.6 `index.css`: styles from the existing palette variables.
 

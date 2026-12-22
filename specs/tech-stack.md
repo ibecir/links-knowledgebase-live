@@ -129,9 +129,9 @@ FRONTEND_ORIGIN=http://localhost:5173
 ```
 frontend/
 ├── src/
-│   ├── components/      # Reusable UI (LinkCard, LinkForm, LinkTabs, SharePanel, TeamCard, StatusBadge, Spinner, ErrorMessage, Layout)
+│   ├── components/      # Reusable UI (LinkCard, LinkForm, LinkTabs, SharePanel, TeamCard, TeamForm, StatusBadge, Spinner, ErrorMessage, Layout)
 │   ├── pages/           # LoginPage, LinksPage, SharedLinksPage, TeamsPage
-│   ├── hooks/           # useLinks, useSharedLinks, useTeams (fetch + loading/error state)
+│   ├── hooks/           # useList (fetch + loading/error state), used by useLinks, useSharedLinks, useTeams, useShares
 │   ├── services/
 │   │   └── api.js       # ALL API calls centralized here
 │   ├── context/         # Zustand store(s): authStore.js (user + token)
