@@ -3,6 +3,8 @@ import Layout from './components/Layout.jsx'
 import { useAuthStore } from './context/authStore.js'
 import LinksPage from './pages/LinksPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import SharedLinksPage from './pages/SharedLinksPage.jsx'
+import TeamsPage from './pages/TeamsPage.jsx'
 
 function ProtectedRoute() {
   const token = useAuthStore((s) => s.token)
@@ -23,6 +25,8 @@ export default function App() {
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<LinksPage />} />
+          <Route path="/shared" element={<SharedLinksPage />} />
+          <Route path="/teams" element={<TeamsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

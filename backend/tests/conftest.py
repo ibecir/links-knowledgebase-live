@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session  # noqa: E402
 
 from app.database import engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.helpers import auth_header  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -59,3 +60,18 @@ def client(db_session):
             yield test_client
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def alice(client):
+    return auth_header(client, "alice@example.com")
+
+
+@pytest.fixture
+def bob(client):
+    return auth_header(client, "bob@example.com")
+
+
+@pytest.fixture
+def carol(client):
+    return auth_header(client, "carol@example.com")

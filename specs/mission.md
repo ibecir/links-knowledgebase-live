@@ -1,7 +1,7 @@
 # Mission — Link Manager
 
 ## Mission
-Link Manager is a personal place to collect links that matter to you. Today it is a simple, fast tool for saving and organizing links. Tomorrow every saved link becomes part of **your own AI-queryable knowledge base**: you ask a question and get an answer grounded in the content you collected.
+Link Manager is a personal place to collect links that matter to you, and to share them with the people and teams you choose. Today it is a simple, fast tool for saving, organizing and sharing links. Tomorrow every saved link becomes part of **your own AI-queryable knowledge base**: you ask a question and get an answer grounded in the content you collected.
 
 ## Who it is for
 People (students, researchers, developers) who save lots of articles, docs and references and later struggle to find or recall what was in them.
@@ -9,7 +9,7 @@ People (students, researchers, developers) who save lots of articles, docs and r
 ## Users & identity
 - A user is identified **only by their email address**, which acts as the username. There is **no password and no OAuth**.
 - Signing in = entering an email. The backend creates the user if it does not exist and returns a **JWT** used for stateless sessions.
-- All data (links now, knowledge-base data later) is **owned by a user**. A user can only see and manage their own links.
+- All data (links now, knowledge-base data later) is **owned by a user**. A user sees their own links plus the links shared with them; nobody else's. Only the owner can delete or share a link.
 - **Accepted trade-off:** without a password, identity is trust-based (anyone who knows an email can sign in as it). This is intentional for the scope of this project and must not be "fixed" by adding password auth or OAuth.
 
 ## Core capability (MVP)
@@ -19,6 +19,13 @@ Basic CRUD for links:
 - **Update** a link's url, title or description.
 - **Delete** a link.
 - Every link has `status`, `created_at`, `updated_at`. A user cannot save the same URL twice.
+
+## Teams & sharing
+- A user can **create teams** and add members by email. The creator owns the team: only they rename it, delete it, or add and remove members. Members can leave.
+- A link's owner can **share it with any number of users and teams**. Any member of a team, not only its owner, can share their own links with it.
+- Each share is **can view** (see and open the link) or **can edit** (also change its url, title and description). When a link reaches someone in several ways, the strongest permission wins.
+- Sharing with, or adding to a team, an email that has never signed in creates that user. No email is sent; what was shared is there when they sign in.
+- Shared links are shown separately from the user's own links.
 
 ## Link status lifecycle
 | Status       | Meaning                                             | Used in |
@@ -46,5 +53,6 @@ The MVP must leave room for these (status field, service layer, per-user ownersh
 ## Non-goals
 - Password authentication, OAuth, social login, email verification.
 - Complex state management libraries (Redux, MobX, etc.).
-- Teams, sharing, roles or permissions beyond "a user owns their links".
+- Roles or permissions beyond team owner/member and can view/can edit.
+- Public links, invitations to accept, and email notifications.
 - Over-engineering: microservices, message queues, caching layers, or UI frameworks in the MVP.

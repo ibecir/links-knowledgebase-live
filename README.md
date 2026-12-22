@@ -1,6 +1,6 @@
 # Link Manager
 
-Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). Later, every saved link will be sent to a RAG service to build a personal knowledge base you can ask questions about, and the app will be exposed as an MCP tool.
+Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). They can create teams and share a link with any number of people and teams, as "can view" or "can edit". Later, every saved link will be sent to a RAG service to build a personal knowledge base you can ask questions about, and the app will be exposed as an MCP tool.
 
 - **Backend:** Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL (`backend/`)
 - **Frontend:** React, Vite, Zustand (`frontend/`)
