@@ -64,7 +64,7 @@ Spec: `specs/2026-12-22-n8n-link-health/`. Five workflows on the local n8n insta
 - **Fill in missing titles:** read the page title for links saved without one.
 - **Done when:** all five workflows run on the local n8n instance, a broken link shows as broken in the sheet, the database and the app, and its owner gets one email a day listing it.
 
-### Phase 9 — Share notifications with n8n
+### Phase 9 — Share notifications with n8n ✅
 Spec: `specs/2026-12-22-share-notifications/`. Starts after Phase 8 is merged; uses the same Gmail credential.
 - **Backend:** after a link is shared, call an n8n webhook with the link, who shared it and who receives it. Sharing never waits for it or fails because of it.
 - **Workflow:** `LM · Share notification` emails each recipient the shared link: the person, or every team member except the one sharing.

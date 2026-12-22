@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -9,7 +10,11 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 class Settings(BaseSettings):
     """Application settings, read from environment variables and backend/.env."""
 
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        extra="ignore",
+        hide_input_in_errors=True,  # keep secrets out of startup errors
+    )
 
     database_url: str
     test_database_url: str | None = None
@@ -17,6 +22,15 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 10080  # 7 days
     frontend_origin: str = "http://localhost:5173"
+    # Emails about shared links; without a URL none are sent.
+    n8n_share_webhook_url: str = ""
+    n8n_webhook_secret: str = ""
+
+    @model_validator(mode="after")
+    def webhook_needs_a_secret(self) -> "Settings":
+        if self.n8n_share_webhook_url and not self.n8n_webhook_secret:
+            raise ValueError("N8N_WEBHOOK_SECRET is required when N8N_SHARE_WEBHOOK_URL is set")
+        return self
 
 
 @lru_cache

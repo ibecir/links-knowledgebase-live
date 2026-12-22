@@ -11,7 +11,8 @@ from app.services.auth_service import decode_access_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
-DbSession = Annotated[Session, Depends(get_db)]
+# Closed before the response is sent, so background tasks do not hold a connection.
+DbSession = Annotated[Session, Depends(get_db, scope="function")]
 
 
 def get_current_user(

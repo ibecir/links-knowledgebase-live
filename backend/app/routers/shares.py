@@ -1,9 +1,9 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, BackgroundTasks, status
 
 from app.dependencies import CurrentUser, DbSession
 from app.schemas.link import LinkOut
 from app.schemas.share import SharedLinkOut, ShareCreate, ShareOut, ShareUpdate
-from app.services import share_service
+from app.services import notification_service, share_service
 
 router = APIRouter(prefix="/links", tags=["sharing"])
 
@@ -29,12 +29,24 @@ def list_shares(link_id: int, db: DbSession, user: CurrentUser) -> list[ShareOut
 
 
 @router.post("/{link_id}/shares", response_model=ShareOut, status_code=status.HTTP_201_CREATED)
-def create_share(link_id: int, body: ShareCreate, db: DbSession, user: CurrentUser) -> ShareOut:
-    """Share with a user (by email) or a team. Creates the user if they have never signed in."""
+def create_share(
+    link_id: int,
+    body: ShareCreate,
+    db: DbSession,
+    user: CurrentUser,
+    background_tasks: BackgroundTasks,
+) -> ShareOut:
+    """Share with a user (by email) or a team. Creates the user if they have never signed in.
+
+    Recipients are told by email after the response, when notifications are configured.
+    """
     if body.team_id is not None:
         share = share_service.share_with_team(db, user, link_id, body.team_id, body.permission)
     else:
         share = share_service.share_with_user(db, user, link_id, body.email, body.permission)
+    message = notification_service.build_share_message(db, user, share)
+    if message is not None:
+        background_tasks.add_task(notification_service.send_share_message, message)
     return ShareOut.model_validate(share)
 
 

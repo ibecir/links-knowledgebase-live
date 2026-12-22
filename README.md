@@ -59,8 +59,8 @@ cd backend && source .venv/bin/activate && pytest   # API tests (needs linkknole
 cd frontend && npm run lint && npm run build        # lint + production build
 ```
 
-### 6. Link checks with n8n (optional)
-n8n workflows find broken links, email their owners and check links in a Google Sheet. See [`n8n/README.md`](n8n/README.md).
+### 6. Link checks and share emails with n8n (optional)
+n8n workflows find broken links, email their owners, check links in a Google Sheet, and email people when a link is shared with them. See [`n8n/README.md`](n8n/README.md).
 
 ## Configuration
 | File | Variable | Default | Purpose |
@@ -70,7 +70,9 @@ n8n workflows find broken links, email their owners and check links in a Google 
 | | `JWT_SECRET` | none (required) | Signs the session tokens |
 | | `JWT_ALGORITHM` | `HS256` | JWT algorithm |
 | | `JWT_EXPIRE_MINUTES` | `10080` (7 days) | Session length; after it expires the user signs in again |
-| | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS |
+| | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS, and where share emails link to |
+| | `N8N_SHARE_WEBHOOK_URL` | empty | n8n webhook that emails people about shared links; empty sends none |
+| | `N8N_WEBHOOK_SECRET` | empty | Sent with every webhook call; required when the URL is set |
 | `frontend/.env` | `VITE_API_BASE_URL` | `http://localhost:8000/api` | Where the frontend calls the API |
 
 If you run the frontend on another port or host, set `FRONTEND_ORIGIN` to match and restart the backend.

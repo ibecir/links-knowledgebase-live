@@ -18,6 +18,8 @@ if _settings.test_database_url == _settings.database_url:
 
 # Must happen before app.database is imported, so the engine targets the test DB.
 os.environ["DATABASE_URL"] = _settings.test_database_url
+# Tests must never send real emails, whatever backend/.env says.
+os.environ["N8N_SHARE_WEBHOOK_URL"] = ""
 get_settings.cache_clear()
 
 from alembic import command  # noqa: E402
