@@ -1,7 +1,7 @@
 # Phase 8 — Link health with n8n: Requirements
 
 ## Context
-- **Roadmap phase:** Phase 8 (see [`../roadmap.md`](../roadmap.md)). New phase; RAG ingestion, Ask your links and MCP move to Phases 9–11.
+- **Roadmap phase:** Phase 8 (see [`../roadmap.md`](../roadmap.md)). New phase; RAG ingestion, Ask your links and MCP move to Phases 10–12, after share notifications (Phase 9).
 - **Branch:** `feature/phase-8-n8n-link-health` (from `main`, which has Phase 7 merged).
 - **Governing specs:** [`../mission.md`](../mission.md), [`../tech-stack.md`](../tech-stack.md).
 - **Environment found:** n8n 3.7.4 in Docker (`n8n-n8n-1`, port 5678, clock in UTC). Postgres runs on the Mac and accepts connections from the container through `host.docker.internal`.
@@ -72,7 +72,7 @@ Workflows 1, 3 and 5 need neither and are fully tested first.
 ## Decisions
 | # | Decision | Rationale |
 |---|----------|-----------|
-| D1 | Broken links are recorded in a new `health` field, **not** in `status` | You asked for the status to be updated. `status` already tracks RAG ingestion, where `failed` means "ingestion failed, can be retried". Sharing the field would make Phase 9 retry dead links, and a working link would lose its RAG status. |
+| D1 | Broken links are recorded in a new `health` field, **not** in `status` | You asked for the status to be updated. `status` already tracks RAG ingestion, where `failed` means "ingestion failed, can be retried". Sharing the field would make Phase 10 retry dead links, and a working link would lose its RAG status. |
 | D2 | A third result, `unsure` | Sites such as LinkedIn refuse automated checks. Reporting those as broken would make the email untrustworthy. |
 | D3 | The daily email runs the scan itself | One schedule, one check per link a day, and the email always uses fresh results. |
 | D4 | The checking logic is one sub-workflow | The sheet and the database use the same definition of broken. |

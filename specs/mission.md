@@ -24,7 +24,8 @@ Basic CRUD for links:
 - A user can **create teams** and add members by email. The creator owns the team: only they rename it, delete it, or add and remove members. Members can leave.
 - A link's owner can **share it with any number of users and teams**. Any member of a team, not only its owner, can share their own links with it.
 - Each share is **can view** (see and open the link) or **can edit** (also change its url, title and description). When a link reaches someone in several ways, the strongest permission wins.
-- Sharing with, or adding to a team, an email that has never signed in creates that user. No email is sent; what was shared is there when they sign in.
+- Sharing with, or adding to a team, an email that has never signed in creates that user; what was shared is there when they sign in.
+- When a link is shared, each recipient gets **an email with the link**: the person, or every member of the team except the one sharing. Being added to a team, or a changed or removed share, sends no email.
 - Shared links are shown separately from the user's own links.
 
 ## Link status lifecycle
@@ -68,5 +69,5 @@ The MVP must leave room for these (status field, service layer, per-user ownersh
 - Password authentication, OAuth, social login, email verification.
 - Complex state management libraries (Redux, MobX, etc.).
 - Roles or permissions beyond team owner/member and can view/can edit.
-- Public links, invitations to accept, and email notifications other than the daily broken-links report.
+- Public links, invitations to accept, and email notifications other than the daily broken-links report and the email about a newly shared link.
 - Over-engineering: microservices, message queues, caching layers, or UI frameworks in the MVP.

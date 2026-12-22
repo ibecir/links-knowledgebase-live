@@ -12,7 +12,7 @@
 | Tests     | pytest + FastAPI `TestClient` (httpx2), separate Postgres test database |
 | Frontend  | React + Vite (JavaScript/JSX), React Router (`react-router` package), oxlint |
 | State     | Zustand (user/auth state)                                              |
-| Automation| n8n 3.x (local, in Docker) for scheduled link checks, Google Sheets and Gmail |
+| Automation| n8n 3.x (local, in Docker) for scheduled link checks, share notifications, Google Sheets and Gmail |
 | Styling   | Plain CSS with CSS variables — warm Google palette, no UI framework    |
 
 ---
@@ -31,7 +31,7 @@ backend/
 │   ├── models/          # SQLAlchemy models (user.py, link.py, team.py, link_share.py)
 │   ├── schemas/         # Pydantic request/response schemas
 │   ├── routers/         # Thin HTTP layer (auth.py, links.py, shares.py, teams.py, health.py)
-│   └── services/        # Business logic (auth_service.py, link_service.py, share_service.py, team_service.py)
+│   └── services/        # Business logic (auth_service.py, link_service.py, share_service.py, team_service.py, notification_service.py)
 ├── alembic/             # Migrations
 ├── alembic.ini
 ├── tests/               # pytest (conftest.py runs against TEST_DATABASE_URL)
@@ -121,6 +121,9 @@ JWT_SECRET=change-me-to-a-long-random-string
 JWT_ALGORITHM=HS256
 JWT_EXPIRE_MINUTES=10080
 FRONTEND_ORIGIN=http://localhost:5173
+# Optional: emails about shared links. Leave the URL empty to send none.
+N8N_SHARE_WEBHOOK_URL=
+N8N_WEBHOOK_SECRET=
 ```
 
 ---
@@ -172,6 +175,7 @@ n8n/
 - Workflows are written and versioned in the repo and imported with the n8n CLI. A change made in the n8n editor is exported back to the repo.
 - **No secrets in the repo.** Workflow files refer to credentials by name; the credentials live only in n8n.
 - n8n connects to Postgres as its own role, `n8n_link_manager`. It can read links and the users' id and email, and update only a link's health columns and title. Schema changes still come only from Alembic.
+- The backend calls n8n in one place only: `notification_service.py` posts to the share notification webhook after a link is shared. The call runs after the response, has a short timeout, and carries a shared secret in a header. A failure is logged and never affects the share. Without a webhook URL, no call is made.
 - From inside Docker, the database is at `host.docker.internal:5432`.
 - Workflows are imported switched off. Scheduled ones run only after they are published in n8n.
 - URLs come from users, so the checker refuses addresses on the local machine or a private network.

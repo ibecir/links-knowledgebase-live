@@ -37,4 +37,4 @@ Run against a temporary database.
 
 ## 7. Git hygiene & sign-off
 - [ ] Specs and implementation are separate commits; `specs/roadmap.md` marks Phase 8 as done; `git status` is clean.
-- [ ] Reviewer confirms checks 1–6 passed, and the branch is merged. The next phase is Phase 9, RAG ingestion.
+- [ ] Reviewer confirms checks 1–6 passed, and the branch is merged. The next phase is Phase 9, share notifications.

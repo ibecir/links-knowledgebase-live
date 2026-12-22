@@ -64,13 +64,20 @@ Spec: `specs/2026-12-22-n8n-link-health/`. Five workflows on the local n8n insta
 - **Fill in missing titles:** read the page title for links saved without one.
 - **Done when:** all five workflows run on the local n8n instance, a broken link shows as broken in the sheet, the database and the app, and its owner gets one email a day listing it.
 
+### Phase 9 — Share notifications with n8n
+Spec: `specs/2026-12-22-share-notifications/`. Starts after Phase 8 is merged; uses the same Gmail credential.
+- **Backend:** after a link is shared, call an n8n webhook with the link, who shared it and who receives it. Sharing never waits for it or fails because of it.
+- **Workflow:** `LM · Share notification` emails each recipient the shared link: the person, or every team member except the one sharing.
+- Tests: the right recipients, no call for refused or changed shares, and sharing still works when n8n is off.
+- **Done when:** sharing a link with a person or a team from the UI emails each recipient that link, sharing works the same with n8n stopped, and `pytest` passes.
+
 ## Future (high level)
 
-### Phase 9 — RAG ingestion
+### Phase 10 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 10 — Ask your links
+### Phase 11 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 11 — MCP tool
+### Phase 12 — MCP tool
 - MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.
