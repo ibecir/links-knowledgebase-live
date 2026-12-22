@@ -18,7 +18,7 @@ When someone shares a link with a person or a team, each recipient gets an email
 | Permission changed, share removed, member added to a team later | Nobody |
 
 ## The email
-Who shared the link, its title and URL, "Can view" or "Can edit", the team's name when it was shared with a team, and a note to sign in to Link Manager with this address. Without a title, the URL is shown instead. Recipients do not see each other's addresses.
+Who shared the link, its title and URL, "Can view" or "Can edit", the team's name when it was shared with a team, an "Open in Link Manager" button that opens "Shared with me", and a note to sign in with this address. Without a title, the URL is shown instead. Recipients do not see each other's addresses.
 
 ## Flow
 1. `POST /api/links/{id}/shares` saves the share and answers as before. The API contract does not change.
@@ -33,10 +33,11 @@ The secret is sent in the `X-Webhook-Secret` header.
   "permission": "view",
   "team": "Research",
   "link": { "title": "An article", "url": "https://example.com/article" },
+  "app_url": "http://localhost:5173/shared",
   "recipients": ["bob@example.com", "carol@example.com"]
 }
 ```
-`team` is `null` for a share with a person; `link.title` is `null` when the link has none.
+`team` is `null` for a share with a person; `link.title` is `null` when the link has none. `app_url` is the existing `FRONTEND_ORIGIN` setting plus `/shared`.
 
 ## Settings
 | Where | Name | Purpose |
@@ -66,6 +67,7 @@ The secret is sent in the `X-Webhook-Secret` header.
 | D5 | A shared secret protects the webhook | Otherwise anyone who can reach n8n could send emails from your account. |
 | D6 | Notifications are optional | The app still runs from a fresh clone without n8n. |
 | D7 | Only a new share sends an email | It is the moment something new becomes available. Other changes would be noise. |
+| D8 | The email always has a button to the app | Your decision. While `FRONTEND_ORIGIN` is `localhost`, the button works only on the computer running the app; the shared URL works for everyone. Once the app is hosted, changing `FRONTEND_ORIGIN` is enough. |
 
 ## Accepted risk
 Any signed-in user can make your Gmail account email any address by sharing a link with it. This is acceptable while the app runs locally. Add a limit before making it public.
