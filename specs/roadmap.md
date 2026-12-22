@@ -54,13 +54,23 @@ Spec: `specs/2026-12-22-sharing-teams/`.
 - Tests: team roles, view vs. edit, access ending when a share, membership or team is removed, and unknown emails.
 - **Done when:** a user can create a team, share one link with several users and teams from the UI, recipients see it under "Shared with me" with the right permission, nobody else can reach it, and `pytest` passes.
 
+### Phase 8 — Link health with n8n
+Spec: `specs/2026-12-22-n8n-link-health/`. Five workflows on the local n8n instance, stored in the repo under `n8n/`.
+- **App:** a link's `health` (`unchecked|ok|broken|unsure`), separate from the RAG `status`, + migration; a "Broken" badge on link cards.
+- **Check links:** shared sub-workflow that decides whether a URL works.
+- **Google Sheet report:** check the links in a given sheet and write the result next to each one.
+- **Scan database links:** check every saved link and store its health.
+- **Daily broken links email:** once a day, scan, then email each user their own broken links.
+- **Fill in missing titles:** read the page title for links saved without one.
+- **Done when:** all five workflows run on the local n8n instance, a broken link shows as broken in the sheet, the database and the app, and its owner gets one email a day listing it.
+
 ## Future (high level)
 
-### Phase 8 — RAG ingestion
+### Phase 9 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 9 — Ask your links
+### Phase 10 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 10 — MCP tool
+### Phase 11 — MCP tool
 - MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.

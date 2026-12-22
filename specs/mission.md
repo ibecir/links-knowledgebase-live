@@ -35,7 +35,21 @@ Basic CRUD for links:
 | `ingested`   | Content is in the user's knowledge base             | Future  |
 | `failed`     | Ingestion failed (can be retried)                   | Future  |
 
+This status is only about RAG ingestion. Whether the link still works is its **health**, below.
+
 Flow: `pending → processing → ingested | failed` (`failed → processing` on retry). In the MVP every link stays `pending`; users do not set status manually.
+
+## Link health
+Links stop working over time. An automation checks every saved link once a day and records its health:
+
+| Health | Meaning |
+|--------|---------|
+| `unchecked` | **Default.** Not checked yet, or the URL changed since the last check |
+| `ok` | The page opens |
+| `broken` | The page is gone, the site does not exist, or it keeps failing |
+| `unsure` | The site answered but refused the check (login needed, bots blocked). Never reported as broken |
+
+A user with broken links gets **one email a day** listing their own. Links shared with them are reported to the link's owner only.
 
 ## Future vision
 1. **RAG ingestion** — each link is passed to a RAG service via an API call, which fetches its content and builds a per-user knowledge base.
@@ -54,5 +68,5 @@ The MVP must leave room for these (status field, service layer, per-user ownersh
 - Password authentication, OAuth, social login, email verification.
 - Complex state management libraries (Redux, MobX, etc.).
 - Roles or permissions beyond team owner/member and can view/can edit.
-- Public links, invitations to accept, and email notifications.
+- Public links, invitations to accept, and email notifications other than the daily broken-links report.
 - Over-engineering: microservices, message queues, caching layers, or UI frameworks in the MVP.

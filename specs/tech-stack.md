@@ -12,6 +12,7 @@
 | Tests     | pytest + FastAPI `TestClient` (httpx2), separate Postgres test database |
 | Frontend  | React + Vite (JavaScript/JSX), React Router (`react-router` package), oxlint |
 | State     | Zustand (user/auth state)                                              |
+| Automation| n8n 3.x (local, in Docker) for scheduled link checks, Google Sheets and Gmail |
 | Styling   | Plain CSS with CSS variables — warm Google palette, no UI framework    |
 
 ---
@@ -101,6 +102,7 @@ All `/api/links` and `/api/teams` endpoints require a valid JWT.
 ### Data model
 - **users**: `id` (PK), `email` (unique, not null), `created_at`.
 - **links**: `id` (PK), `user_id` (FK → users.id, on delete cascade), `url` (not null), `title` (nullable), `description` (nullable), `status` (enum `pending|processing|ingested|failed`, default `pending`), `created_at`, `updated_at`.
+- **links** also has `health` (enum `unchecked|ok|broken|unsure`, default `unchecked`), `health_detail` (nullable, ≤ 255 chars, e.g. `404 Not Found`) and `health_checked_at` (nullable). They are read-only in the API, returned with every link, and reset when the url changes.
 - **teams**: `id` (PK), `owner_id` (FK → users.id), `name` (≤ 100 chars, trimmed, not blank), `created_at`. Unique `(owner_id, name)`.
 - **team_members**: `team_id` + `user_id` (composite PK, both FKs), `created_at`. The owner is also stored as a member.
 - **link_shares**: `id` (PK), `link_id` (FK), `user_id` (FK, nullable), `team_id` (FK, nullable), `permission` (enum `view|edit`), `created_at`. A check constraint requires exactly one of `user_id`/`team_id`. Unique `(link_id, user_id)` and `(link_id, team_id)`.
@@ -154,6 +156,25 @@ frontend/
 ```
 VITE_API_BASE_URL=http://localhost:8000/api
 ```
+
+---
+
+## Automation (n8n)
+
+```
+n8n/
+├── workflows/           # One JSON file per workflow, the source of truth
+├── setup.sql            # Database role for n8n, with only the rights it needs
+└── README.md            # Import, credentials, switching workflows on
+```
+
+### Rules
+- Workflows are written and versioned in the repo and imported with the n8n CLI. A change made in the n8n editor is exported back to the repo.
+- **No secrets in the repo.** Workflow files refer to credentials by name; the credentials live only in n8n.
+- n8n connects to Postgres as its own role, `n8n_link_manager`. It can read links and the users' id and email, and update only a link's health columns and title. Schema changes still come only from Alembic.
+- From inside Docker, the database is at `host.docker.internal:5432`.
+- Workflows are imported switched off. Scheduled ones run only after they are published in n8n.
+- URLs come from users, so the checker refuses addresses on the local machine or a private network.
 
 ---
 
