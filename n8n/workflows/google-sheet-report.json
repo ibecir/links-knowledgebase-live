@@ -1,0 +1,456 @@
+{
+  "id": "LMsheetReport001",
+  "name": "LM · Google Sheet report",
+  "active": false,
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -360
+      ],
+      "parameters": {
+        "content": "## Google Sheet report\nOpen the form, paste a sheet's URL, and every link in it is checked. The result is written next to each link.\n\nThe first row must hold the headers, one of them `url`, `link` or `links`.\n\n**Needs:** a Google Sheets credential in *Get tabs*, *Read rows* and *Write results*.",
+        "width": 420,
+        "height": 300
+      }
+    },
+    {
+      "id": "form",
+      "name": "Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "formTitle": "Check the links in a Google Sheet",
+        "formDescription": "Each link gets a health (ok, broken or unsure), the reason and the time of the check, written next to it.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Google Sheet URL",
+              "placeholder": "https://docs.google.com/spreadsheets/d/…",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Tab name",
+              "placeholder": "Empty: the first tab"
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "lm-google-sheet-report"
+    },
+    {
+      "id": "get-tabs",
+      "name": "Get tabs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ ($json['Google Sheet URL'].match(/\\/d\\/([\\w-]+)/) ?? [])[1] ?? 'not-a-sheet-url' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "spreadsheetId,sheets.properties.title"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "choose-tab",
+      "name": "Choose tab",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const wanted = String($('Form').first().json['Tab name'] ?? '').trim();\nconst { spreadsheetId, sheets } = $input.first().json;\nif (!spreadsheetId) {\n  return [{ json: { problem: 'The sheet could not be opened. Check the URL, and that the connected Google account can edit it.' } }];\n}\nconst tabs = sheets.map((sheet) => sheet.properties.title);\nconst tab = wanted ? tabs.find((title) => title.toLowerCase() === wanted.toLowerCase()) : tabs[0];\nif (!tab) return [{ json: { problem: `There is no tab named \"${wanted}\". Tabs: ${tabs.join(', ')}.` } }];\nreturn [{ json: { spreadsheet_id: spreadsheetId, tab } }];\n"
+      }
+    },
+    {
+      "id": "tab-found",
+      "name": "Tab found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ !$json.problem }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "read-rows",
+      "name": "Read rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Choose tab').first().json.spreadsheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Choose tab').first().json.tab }}"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "find-links",
+      "name": "Find links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Every row that has a link, with the row number to write the result to.\nconst rows = $input.all().map((item) => item.json);\nconst column = Object.keys(rows[0] ?? {}).find((name) => ['url', 'link', 'links'].includes(name.trim().toLowerCase()));\nif (!column) {\n  return [{ json: { problem: 'No links found. The first row needs a column named url, link or links, with links below it.' } }];\n}\nconst links = rows\n  .map((row) => ({ row_number: row.row_number, url: String(row[column] ?? '').trim() }))\n  .filter((row) => row.url);\nif (links.length === 0) return [{ json: { problem: `The column \"${column}\" has no links.` } }];\nreturn links.map((json) => ({ json }));\n"
+      }
+    },
+    {
+      "id": "links-found",
+      "name": "Links found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ !$json.problem }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "check-links",
+      "name": "Check links",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        -200
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "LMcheckLinks0001",
+          "cachedResultName": "LM · Check links"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "match-rows",
+      "name": "Match rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "// The checker returns each distinct URL once; give every row its result.\nconst results = new Map($input.all().map((item) => [item.json.url, item.json]));\nconst checkedAt = $now.toFormat('yyyy-MM-dd HH:mm');\nreturn $('Find links').all().map(({ json: { row_number, url } }) => {\n  const { health, detail } = results.get(url);\n  return { json: { row_number, health, detail, checked_at: checkedAt } };\n});\n"
+      }
+    },
+    {
+      "id": "write-results",
+      "name": "Write results",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1980,
+        -200
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Choose tab').first().json.spreadsheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Choose tab').first().json.tab }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": []
+        },
+        "options": {
+          "handlingExtraData": "insertInNewColumn"
+        }
+      }
+    },
+    {
+      "id": "count",
+      "name": "Count",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        -200
+      ],
+      "parameters": {
+        "jsCode": "const rows = $('Match rows').all().map((item) => item.json);\nconst count = (health) => rows.filter((row) => row.health === health).length;\nreturn [{ json: { message: `${rows.length} checked: ${count('ok')} ok, ${count('broken')} broken, ${count('unsure')} unsure.` } }];\n"
+      }
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        -200
+      ],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "The sheet is updated",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "could-not-check",
+      "name": "Could not check",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        120
+      ],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Nothing was checked",
+        "completionMessage": "={{ $json.problem }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Form": {
+      "main": [
+        [
+          {
+            "node": "Get tabs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get tabs": {
+      "main": [
+        [
+          {
+            "node": "Choose tab",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose tab": {
+      "main": [
+        [
+          {
+            "node": "Tab found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tab found?": {
+      "main": [
+        [
+          {
+            "node": "Read rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Could not check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read rows": {
+      "main": [
+        [
+          {
+            "node": "Find links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find links": {
+      "main": [
+        [
+          {
+            "node": "Links found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Links found?": {
+      "main": [
+        [
+          {
+            "node": "Check links",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Could not check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check links": {
+      "main": [
+        [
+          {
+            "node": "Match rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match rows": {
+      "main": [
+        [
+          {
+            "node": "Write results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write results": {
+      "main": [
+        [
+          {
+            "node": "Count",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count": {
+      "main": [
+        [
+          {
+            "node": "Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Sarajevo"
+  }
+}

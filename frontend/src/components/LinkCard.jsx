@@ -45,6 +45,14 @@ export default function LinkCard({ link, onUpdate, onDelete }) {
         <time className="link-date" dateTime={link.created_at}>
           Saved {new Date(link.created_at).toLocaleDateString()}
         </time>
+        {link.health === 'broken' && (
+          <p className="link-health">
+            <span className="badge badge-failed">Broken</span>
+            <span>
+              {link.health_detail} · checked {new Date(link.health_checked_at).toLocaleDateString()}
+            </span>
+          </p>
+        )}
         {!isOwner && (
           <p className="link-shared">
             Shared by {link.owner_email}

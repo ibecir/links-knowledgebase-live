@@ -54,13 +54,30 @@ Spec: `specs/2026-12-22-sharing-teams/`.
 - Tests: team roles, view vs. edit, access ending when a share, membership or team is removed, and unknown emails.
 - **Done when:** a user can create a team, share one link with several users and teams from the UI, recipients see it under "Shared with me" with the right permission, nobody else can reach it, and `pytest` passes.
 
+### Phase 8 — Link health with n8n
+Spec: `specs/2026-12-22-n8n-link-health/`. Five workflows on the local n8n instance, stored in the repo under `n8n/`.
+- **App:** a link's `health` (`unchecked|ok|broken|unsure`), separate from the RAG `status`, + migration; a "Broken" badge on link cards.
+- **Check links:** shared sub-workflow that decides whether a URL works.
+- **Google Sheet report:** check the links in a given sheet and write the result next to each one.
+- **Scan database links:** check every saved link and store its health.
+- **Daily broken links email:** once a day, scan, then email each user their own broken links.
+- **Fill in missing titles:** read the page title for links saved without one.
+- **Done when:** all five workflows run on the local n8n instance, a broken link shows as broken in the sheet, the database and the app, and its owner gets one email a day listing it.
+
+### Phase 9 — Share notifications with n8n
+Spec: `specs/2026-12-22-share-notifications/`. Starts after Phase 8 is merged; uses the same Gmail credential.
+- **Backend:** after a link is shared, call an n8n webhook with the link, who shared it and who receives it. Sharing never waits for it or fails because of it.
+- **Workflow:** `LM · Share notification` emails each recipient the shared link: the person, or every team member except the one sharing.
+- Tests: the right recipients, no call for refused or changed shares, and sharing still works when n8n is off.
+- **Done when:** sharing a link with a person or a team from the UI emails each recipient that link, sharing works the same with n8n stopped, and `pytest` passes.
+
 ## Future (high level)
 
-### Phase 8 — RAG ingestion
+### Phase 10 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 9 — Ask your links
+### Phase 11 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 10 — MCP tool
+### Phase 12 — MCP tool
 - MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.

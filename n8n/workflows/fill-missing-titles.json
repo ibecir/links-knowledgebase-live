@@ -1,0 +1,221 @@
+{
+  "id": "LMmissingTitle01",
+  "name": "LM · Fill in missing titles",
+  "active": false,
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -320
+      ],
+      "parameters": {
+        "content": "## Fill in missing titles\nEvery day at 07:00: opens links saved without a title and stores the page's title. Never overwrites one.",
+        "width": 420,
+        "height": 260
+      }
+    },
+    {
+      "id": "every-day-at-07:00",
+      "name": "Every day at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -80
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "run-by-hand",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "get-links-without-title",
+      "name": "Get links without title",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT url FROM links\nWHERE title IS NULL AND health <> 'broken'\nORDER BY url",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LMpostgresCred01",
+          "name": "Link Manager DB"
+        }
+      }
+    },
+    {
+      "id": "check-links",
+      "name": "Check links",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "LMcheckLinks0001",
+          "cachedResultName": "LM · Check links"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "has-a-title",
+      "name": "Has a title?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.health === 'ok' && Boolean($json.title) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "save-title",
+      "name": "Save title",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        880,
+        -60
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE links SET title = $2\nWHERE url = $1 AND title IS NULL",
+        "options": {
+          "queryReplacement": "={{ [$json.url, $json.title] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LMpostgresCred01",
+          "name": "Link Manager DB"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every day at 07:00": {
+      "main": [
+        [
+          {
+            "node": "Get links without title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Get links without title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get links without title": {
+      "main": [
+        [
+          {
+            "node": "Check links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check links": {
+      "main": [
+        [
+          {
+            "node": "Has a title?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a title?": {
+      "main": [
+        [
+          {
+            "node": "Save title",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Sarajevo"
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "id": "LMscanDatabase01",
+  "name": "LM · Scan database links",
+  "active": false,
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -320
+      ],
+      "parameters": {
+        "content": "## Scan database links\nChecks every saved link and stores its `health`. Run it by hand, or let the daily email call it.\n\nUpdates go by URL: a link saved by several users is checked once, and one whose URL changed meanwhile is left alone.",
+        "width": 420,
+        "height": 260
+      }
+    },
+    {
+      "id": "run-by-hand",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -80
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "when-called",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "get-links",
+      "name": "Get links",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT url FROM links ORDER BY url",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LMpostgresCred01",
+          "name": "Link Manager DB"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "check-links",
+      "name": "Check links",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "LMcheckLinks0001",
+          "cachedResultName": "LM · Check links"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "save-health",
+      "name": "Save health",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.9,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE links\nSET health = $2::link_health, health_detail = $3, health_checked_at = now()\nWHERE url = $1",
+        "options": {
+          "queryReplacement": "={{ [$json.url, $json.health, $json.detail] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "LMpostgresCred01",
+          "name": "Link Manager DB"
+        }
+      }
+    },
+    {
+      "id": "summary",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const results = $('Check links').all().map((item) => item.json);\nconst count = (health) => results.filter((result) => result.health === health).length;\nreturn [{ json: { checked: results.length, ok: count('ok'), broken: count('broken'), unsure: count('unsure') } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Get links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Get links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get links": {
+      "main": [
+        [
+          {
+            "node": "Check links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check links": {
+      "main": [
+        [
+          {
+            "node": "Save health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save health": {
+      "main": [
+        [
+          {
+            "node": "Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Sarajevo",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

@@ -22,6 +22,15 @@ class LinkStatus(str, enum.Enum):
     FAILED = "failed"
 
 
+class LinkHealth(str, enum.Enum):
+    """Whether the URL still works. Written by the n8n workflows, not by the API."""
+
+    UNCHECKED = "unchecked"
+    OK = "ok"
+    BROKEN = "broken"
+    UNSURE = "unsure"
+
+
 class Link(Base):
     __tablename__ = "links"
     __table_args__ = (UniqueConstraint("user_id", "url", name="uq_links_user_id_url"),)
@@ -40,6 +49,17 @@ class Link(Base):
         default=LinkStatus.PENDING,
         server_default=LinkStatus.PENDING.value,
     )
+    health: Mapped[LinkHealth] = mapped_column(
+        Enum(
+            LinkHealth,
+            name="link_health",
+            values_callable=lambda values: [v.value for v in values],
+        ),
+        default=LinkHealth.UNCHECKED,
+        server_default=LinkHealth.UNCHECKED.value,
+    )
+    health_detail: Mapped[str | None] = mapped_column(String(255))
+    health_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

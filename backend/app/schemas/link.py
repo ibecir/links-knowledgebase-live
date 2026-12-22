@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, HttpUrl, StringConstraints, field_validator
 
-from app.models import LinkStatus
+from app.models import LinkHealth, LinkStatus
 
 
 def _blank_to_none(value: object) -> object:
@@ -22,7 +22,7 @@ Description = Annotated[
 
 
 class _LinkInput(BaseModel):
-    # Clients may only send url/title/description; `status` is not theirs to set.
+    # Clients may only send url/title/description; `status` and `health` are not theirs to set.
     model_config = ConfigDict(extra="forbid")
 
 
@@ -59,5 +59,8 @@ class LinkOut(BaseModel):
     title: str | None
     description: str | None
     status: LinkStatus
+    health: LinkHealth
+    health_detail: str | None
+    health_checked_at: datetime | None
     created_at: datetime
     updated_at: datetime

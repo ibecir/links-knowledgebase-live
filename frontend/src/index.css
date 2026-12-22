@@ -506,6 +506,15 @@ html:has(.modal[open]) {
   color: var(--text-muted);
 }
 
+.link-health {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
 .link-shared {
   font-size: 0.875rem;
   color: var(--text-muted);

@@ -1,0 +1,286 @@
+{
+  "id": "LMcheckLinks0001",
+  "name": "LM · Check links",
+  "active": false,
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -320
+      ],
+      "parameters": {
+        "content": "## Check links\nTakes items with a `url` and returns `url`, `health` (ok / broken / unsure), `detail` and `title` for each distinct one.\n\nCalled by the other Link Manager workflows. The rules are in `specs/2026-12-22-n8n-link-health/requirements.md`.",
+        "width": 420,
+        "height": 260
+      }
+    },
+    {
+      "id": "when-called",
+      "name": "When called",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "validate",
+      "name": "Validate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// One item per distinct URL. Addresses that must not be requested get their result here.\n// (The Code node has no URL class, so the host is read with a strict pattern.)\nfunction refuse(url) {\n  const scheme = url.match(/^([a-z][a-z0-9+.-]*):/i)?.[1].toLowerCase();\n  if (!scheme) return ['broken', 'Not a valid URL'];\n  if (!['http', 'https'].includes(scheme)) return ['broken', 'Not an http or https URL'];\n  const found = url.match(/^https?:\\/\\/(?:[^\\s\\/?#@\\\\]*@)?(\\[[0-9a-f:.]+\\]|[^\\s\\/?#@:%\\\\[\\]]+)(?::\\d+)?(?:[\\/?#]\\S*)?$/i);\n  if (!found) return ['broken', 'Not a valid URL'];\n\n  const host = found[1].toLowerCase().replace(/\\.$/, '');\n  return isPrivate(host) ? ['unsure', 'Private address, not checked'] : null;\n}\n\nfunction isPrivate(host) {\n  if (host.startsWith('[')) return !/^\\[[23]/.test(host); // public IPv6 starts with 2 or 3\n  const lastLabel = host.split('.').pop();\n  if (/^(\\d+|0x[0-9a-f]*)$/.test(lastLabel)) {\n    // An IPv4 address. Unusual spellings such as 2130706433 or 0177.0.0.1 are refused.\n    if (!/^(0|[1-9]\\d{0,2})(\\.(0|[1-9]\\d{0,2})){3}$/.test(host)) return true;\n    const [a, b] = host.split('.').map(Number);\n    return a === 0 || a === 10 || a === 127 || a >= 224 ||\n      (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||\n      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);\n  }\n  return !host.includes('.') || /\\.(local|localhost|internal|lan|home|arpa)$/.test(host);\n}\n\nconst urls = new Set($input.all().map((item) => String(item.json.url ?? '').trim()).filter(Boolean));\nreturn [...urls].map((url) => {\n  const [health, detail] = refuse(url) ?? [null, null];\n  return { json: { url, health, detail, title: null, attempt: 0, pending: health === null } };\n});\n"
+      }
+    },
+    {
+      "id": "anything-to-request",
+      "name": "Anything to request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $input.all().some((item) => item.json.pending) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "wait-before-retry",
+      "name": "Wait before retry",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        -120
+      ],
+      "parameters": {
+        "amount": "={{ $json.attempt === 0 && $runIndex === 0 ? 0 : 5 }}",
+        "unit": "seconds"
+      },
+      "webhookId": "lm-check-links-wait"
+    },
+    {
+      "id": "pick-pending",
+      "name": "Pick pending",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "// Only the links that still need an answer.\nreturn $input.all().filter((item) => item.json.pending);\n"
+      }
+    },
+    {
+      "id": "open-page",
+      "name": "Open page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        -120
+      ],
+      "parameters": {
+        "method": "={{ $json.useHead ? 'HEAD' : 'GET' }}",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (compatible; LinkManager/1.0)"
+            },
+            {
+              "name": "Accept",
+              "value": "text/html,application/xhtml+xml,*/*;q=0.8"
+            },
+            {
+              "name": "Accept-Encoding",
+              "value": "identity"
+            },
+            {
+              "name": "Range",
+              "value": "bytes=0-262143"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 10
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 500
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text",
+              "outputPropertyName": "body"
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "classify",
+      "name": "Classify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        -120
+      ],
+      "parameters": {
+        "jsCode": "// Turn each answer into a result. A failure stays pending until the third try.\nconst MAX_ATTEMPTS = 3;\nconst REFUSED = [401, 403, 407, 429, 451, 999]; // the site is there, but not for robots\nconst ERRORS = {\n  ENOTFOUND: 'Site not found',\n  ECONNREFUSED: 'Connection refused',\n  ECONNRESET: 'Connection closed by the site',\n  ETIMEDOUT: 'No answer in time',\n  ECONNABORTED: 'No answer in time',\n  ERR_FR_TOO_MANY_REDIRECTS: 'Too many redirects',\n};\n\nfunction decode(text) {\n  const named = { amp: '&', lt: '<', gt: '>', quot: '\"', apos: \"'\", nbsp: ' ', ndash: '–', mdash: '—', hellip: '…', laquo: '«', raquo: '»', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', middot: '·', copy: '©' };\n  return text.replace(/&(#x[0-9a-f]+|#\\d+|[a-z]+);/gi, (match, code) => {\n    if (code[0] !== '#') return named[code.toLowerCase()] ?? match;\n    const number = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));\n    return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : match;\n  });\n}\n\nfunction pageTitle({ headers, body }) {\n  if (typeof body !== 'string' || !/html/i.test(headers?.['content-type'] ?? '')) return null;\n  const found = body.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);\n  return (found && decode(found[1]).replace(/\\s+/g, ' ').trim().slice(0, 255)) || null;\n}\n\nfunction judge(answer, usedHead) {\n  const status = Number(answer.statusCode);\n  if (status) {\n    const detail = `${status} ${answer.statusMessage ?? ''}`.trim();\n    // 416: the page exists but is empty, so there is no \"start of the page\" to send.\n    if (status === 416) return { health: 'ok', detail: '200 OK' };\n    if (status >= 200 && status < 300) return { health: 'ok', detail: '200 OK', title: pageTitle(answer) };\n    if (REFUSED.includes(status) || (usedHead && status === 405)) return { health: 'unsure', detail };\n    return { health: 'broken', detail, retry: status >= 500 || status === 408 };\n  }\n  const error = answer.error ?? {};\n  const text = [error.code, error.cause?.code, error.message, error.description, answer.details?.message, typeof error === 'string' ? error : ''].join(' ');\n  if (text.includes('EAI_AGAIN')) return { health: 'unsure', detail: 'Could not look up the site', retry: true };\n  const known = Object.keys(ERRORS).find((code) => text.includes(code));\n  if (known) return { health: 'broken', detail: ERRORS[known], retry: known !== 'ERR_FR_TOO_MANY_REDIRECTS', timedOut: ERRORS[known] === 'No answer in time' };\n  if (/timed? ?out|timeout|aborted/i.test(text)) return { health: 'broken', detail: 'No answer in time', retry: true, timedOut: true };\n  if (/refused the connection/i.test(text)) return { health: 'broken', detail: 'Connection refused', retry: true };\n  if (/certificate|self.signed|\\bSSL\\b|\\bTLS\\b/i.test(text)) return { health: 'broken', detail: 'Invalid security certificate' };\n  return { health: 'broken', detail: text.trim().slice(0, 200) || 'Could not open the page', retry: true };\n}\n\nconst answers = $input.all();\nconst asked = $('Pick pending').all(0, $runIndex);\nconst results = new Map(asked.map((item, i) => {\n  const { retry, timedOut, ...result } = judge(answers[i]?.json ?? {}, item.json.useHead === true);\n  const attempt = item.json.attempt + 1;\n  const pending = Boolean(retry) && attempt < MAX_ATTEMPTS;\n  return [item.json.url, { ...result, attempt, pending, useHead: Boolean(timedOut) && attempt === MAX_ATTEMPTS - 1 }];\n}));\nreturn $('Wait before retry').all(0, $runIndex).map((item) => ({\n  json: { ...item.json, ...results.get(item.json.url) },\n}));\n"
+      }
+    },
+    {
+      "id": "result",
+      "name": "Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        120
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(({ json }) => ({\n  json: { url: json.url, health: json.health, detail: json.detail, title: json.title ?? null },\n}));\n"
+      }
+    }
+  ],
+  "connections": {
+    "When called": {
+      "main": [
+        [
+          {
+            "node": "Validate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate": {
+      "main": [
+        [
+          {
+            "node": "Anything to request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to request?": {
+      "main": [
+        [
+          {
+            "node": "Wait before retry",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait before retry": {
+      "main": [
+        [
+          {
+            "node": "Pick pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick pending": {
+      "main": [
+        [
+          {
+            "node": "Open page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open page": {
+      "main": [
+        [
+          {
+            "node": "Classify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify": {
+      "main": [
+        [
+          {
+            "node": "Anything to request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Sarajevo",
+    "saveDataSuccessExecution": "none",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

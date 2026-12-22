@@ -43,7 +43,18 @@ def test_create_returns_pending_link(client, alice):
     assert body["status"] == "pending"
     assert body["created_at"]
     assert body["updated_at"]
-    assert set(body) == {"id", "url", "title", "description", "status", "created_at", "updated_at"}
+    assert set(body) == {
+        "id",
+        "url",
+        "title",
+        "description",
+        "status",
+        "health",
+        "health_detail",
+        "health_checked_at",
+        "created_at",
+        "updated_at",
+    }
 
 
 def test_create_with_only_url(client, alice):
