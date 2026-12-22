@@ -135,7 +135,7 @@ N8N_WEBHOOK_SECRET=
 frontend/
 ├── src/
 │   ├── components/      # Reusable UI (LinkCard, LinkForm, LinkTabs, Modal, ConfirmModal, ShareModal, TeamCard, TextForm, StatusBadge, Spinner, ErrorMessage, Layout)
-│   ├── pages/           # LoginPage, LinksPage, SharedLinksPage, TeamsPage
+│   ├── pages/           # LoginPage, EmailLinkPage, LinksPage, SharedLinksPage, TeamsPage
 │   ├── hooks/           # useList (fetch + loading/error state), used by useLinks, useSharedLinks, useTeams, useShares
 │   ├── services/
 │   │   └── api.js       # ALL API calls centralized here
@@ -151,7 +151,7 @@ frontend/
 - **Every HTTP call goes through `services/api.js`**: one `fetch` wrapper that prefixes `VITE_API_BASE_URL`, adds the `Bearer` token, parses JSON, throws readable errors from `detail`, and logs out on `401`.
 - **Loading and error states** for every async operation (list, create, update, delete, login).
 - **Actions open in a modal:** every form (add/edit link, new/rename team, add member, share) and every confirmation (delete, remove, leave) opens in `Modal`, built on the native `<dialog>` element. Pages and cards only show content and buttons. Errors show inside the modal, which stays open. Esc, the close button and Cancel close it; a click outside does not, so typed text is not lost. After a mutation the list is updated from the API response, without refetching.
-- **Sharing:** `/` lists the user's own links and `/shared` the links shared with them, switched by tabs; `/teams` manages teams. Sharing happens in a modal opened from the user's own link card. Actions the user is not allowed to do are not shown.
+- **Sharing:** `/` lists the user's own links and `/shared` the links shared with them, switched by tabs; `/teams` manages teams. `/open?email=…`, used in share emails, signs in as that user and goes to `/shared`. Sharing happens in a modal opened from the user's own link card. Actions the user is not allowed to do are not shown.
 - **Mobile-first, responsive** layout (single column on phones, wider container on desktop).
 - **Clean, minimal UI** — no unnecessary components, animations or libraries.
 

@@ -42,7 +42,7 @@ def build_share_message(db: Session, user: User, share: LinkShare) -> dict[str, 
         "permission": share.permission.value,
         "team": share.team.name if share.team is not None else None,
         "link": {"title": link.title, "url": link.url},
-        "app_url": f"{settings.frontend_origin.rstrip('/')}/shared",
+        "app_url": f"{settings.frontend_origin.rstrip('/')}/open",
         "recipients": list(recipients),
     }
 

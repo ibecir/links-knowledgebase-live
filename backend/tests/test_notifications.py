@@ -57,7 +57,7 @@ def test_sharing_with_a_person_sends_the_message_and_secret(client, alice, link,
         "permission": "view",
         "team": None,
         "link": {"title": "A", "url": "https://example.com/a"},
-        "app_url": f"{get_settings().frontend_origin}/shared",
+        "app_url": f"{get_settings().frontend_origin}/open",
         "recipients": [BOB],
     }
 
@@ -65,7 +65,7 @@ def test_sharing_with_a_person_sends_the_message_and_secret(client, alice, link,
 def test_app_url_follows_frontend_origin(client, alice, link, webhook, monkeypatch):
     monkeypatch.setattr(get_settings(), "frontend_origin", "https://links.example.com/")
     share(client, alice, link, email=BOB)
-    assert webhook.calls[0]["json"]["app_url"] == "https://links.example.com/shared"
+    assert webhook.calls[0]["json"]["app_url"] == "https://links.example.com/open"
 
 
 def test_link_without_a_title(client, alice, webhook):

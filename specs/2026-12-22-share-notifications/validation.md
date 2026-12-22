@@ -23,6 +23,7 @@ Run both apps against a temporary database.
 - [ ] Sharing with a person from the UI delivers one email to the test recipient, with the right link, sender and permission.
 - [ ] Sharing with a team of three delivers two emails, both naming the team.
 - [ ] The email is readable on a phone, its link opens, and its button opens "Shared with me" on this computer.
+- [ ] The button signs in as the recipient, both when signed out and when signed in as someone else, and leaves no email in the address bar.
 - [ ] With n8n stopped, sharing from the UI is as fast as before and shows no error; the backend logs the failure.
 
 ## 4. Rules & scope

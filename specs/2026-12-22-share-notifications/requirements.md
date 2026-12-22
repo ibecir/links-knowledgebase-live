@@ -18,7 +18,7 @@ When someone shares a link with a person or a team, each recipient gets an email
 | Permission changed, share removed, member added to a team later | Nobody |
 
 ## The email
-Who shared the link, its title and URL, "Can view" or "Can edit", the team's name when it was shared with a team, an "Open in Link Manager" button that opens "Shared with me", and a note to sign in with this address. Without a title, the URL is shown instead. Recipients do not see each other's addresses.
+Who shared the link, its title and URL, "Can view" or "Can edit", the team's name when it was shared with a team, an "Open in Link Manager" button that signs the recipient in and opens "Shared with me", and a note naming the address to use. Without a title, the URL is shown instead. Recipients do not see each other's addresses.
 
 ## Flow
 1. `POST /api/links/{id}/shares` saves the share and answers as before. The API contract does not change.
@@ -33,11 +33,11 @@ The secret is sent in the `X-Webhook-Secret` header.
   "permission": "view",
   "team": "Research",
   "link": { "title": "An article", "url": "https://example.com/article" },
-  "app_url": "http://localhost:5173/shared",
+  "app_url": "http://localhost:5173/open",
   "recipients": ["bob@example.com", "carol@example.com"]
 }
 ```
-`team` is `null` for a share with a person; `link.title` is `null` when the link has none. `app_url` is the existing `FRONTEND_ORIGIN` setting plus `/shared`.
+`team` is `null` for a share with a person; `link.title` is `null` when the link has none. `app_url` is the existing `FRONTEND_ORIGIN` setting plus `/open`. The workflow adds each recipient's address: `/open?email=bob%40example.com`.
 
 ## Settings
 | Where | Name | Purpose |
@@ -50,6 +50,7 @@ The secret is sent in the `X-Webhook-Secret` header.
 - Retries or a queue for calls that fail.
 - Email preferences, unsubscribe, a digest, or in-app notifications.
 - Changes to the Share window.
+- Staying signed in as two users in one browser.
 - Limits on how many emails a user can cause (see Accepted risk).
 
 ## What is needed from you
@@ -68,6 +69,7 @@ The secret is sent in the `X-Webhook-Secret` header.
 | D6 | Notifications are optional | The app still runs from a fresh clone without n8n. |
 | D7 | Only a new share sends an email | It is the moment something new becomes available. Other changes would be noise. |
 | D8 | The email always has a button to the app | Your decision. While `FRONTEND_ORIGIN` is `localhost`, the button works only on the computer running the app; the shared URL works for everyone. Once the app is hosted, changing `FRONTEND_ORIGIN` is enough. |
+| D9 | The button signs in as the recipient, replacing any current session | Your decision. The email is about that person's links, so another session would show the wrong ones. The link only names the address and holds no token: anyone who knows an email can already sign in as it (see `mission.md`). |
 
 ## Accepted risk
 Any signed-in user can make your Gmail account email any address by sharing a link with it. This is acceptable while the app runs locally. Add a limit before making it public.

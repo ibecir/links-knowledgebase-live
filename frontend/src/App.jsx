@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router'
 import Layout from './components/Layout.jsx'
 import { useAuthStore } from './context/authStore.js'
+import EmailLinkPage from './pages/EmailLinkPage.jsx'
 import LinksPage from './pages/LinksPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import SharedLinksPage from './pages/SharedLinksPage.jsx'
@@ -23,6 +24,7 @@ export default function App() {
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
         </Route>
+        <Route path="/open" element={<EmailLinkPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<LinksPage />} />
           <Route path="/shared" element={<SharedLinksPage />} />

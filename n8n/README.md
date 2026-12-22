@@ -48,7 +48,7 @@ After publishing *LM · Share notification*, add these to `backend/.env` and res
 N8N_SHARE_WEBHOOK_URL=http://localhost:5678/webhook/link-manager-share
 N8N_WEBHOOK_SECRET=<the value of the Header Auth credential>
 ```
-Leave the URL empty to send no emails. The email's "Open in Link Manager" button uses `FRONTEND_ORIGIN`; while that is `localhost`, it only works on this computer.
+Leave the URL empty to send no emails. The email's "Open in Link Manager" button signs the recipient in and uses `FRONTEND_ORIGIN`; while that is `localhost`, it only works on this computer.
 
 ## Sending to real users
 In *LM · Daily broken links email* and *LM · Share notification*, the **Settings** node decides who gets the emails:
