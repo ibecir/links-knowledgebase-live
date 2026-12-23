@@ -7,7 +7,7 @@ from app.services import auth_service
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login")
 def login(body: LoginRequest, db: DbSession) -> TokenResponse:
     """Sign in with an email only. Creates the user on first login."""
     user = auth_service.get_or_create_user(db, body.email)
@@ -15,6 +15,6 @@ def login(body: LoginRequest, db: DbSession) -> TokenResponse:
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 
 
-@router.get("/me", response_model=UserOut)
+@router.get("/me")
 def me(current_user: CurrentUser) -> UserOut:
     return UserOut.model_validate(current_user)

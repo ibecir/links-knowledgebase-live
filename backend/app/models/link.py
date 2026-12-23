@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import enum
 from datetime import datetime
+from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class LinkStatus(str, enum.Enum):
+class LinkStatus(StrEnum):
     """Lifecycle of a link's RAG ingestion. Every link starts as `pending`."""
 
     PENDING = "pending"
@@ -22,7 +22,7 @@ class LinkStatus(str, enum.Enum):
     FAILED = "failed"
 
 
-class LinkHealth(str, enum.Enum):
+class LinkHealth(StrEnum):
     """Whether the URL still works. Written by the n8n workflows, not by the API."""
 
     UNCHECKED = "unchecked"

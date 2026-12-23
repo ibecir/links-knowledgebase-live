@@ -59,18 +59,28 @@ cd backend && source .venv/bin/activate && pytest   # API tests (needs linkknole
 cd frontend && npm run lint && npm run build        # lint + production build
 ```
 
-### 6. Link checks with n8n (optional)
-n8n workflows find broken links, email their owners and check links in a Google Sheet. See [`n8n/README.md`](n8n/README.md).
+**Docs check:** in Claude Code, `/docs-check` runs after every new feature, before the UI check. Claude compares the new code with the current docs of the libraries through Context7 MCP, fixes small findings and reports the rest. `/docs-check all` checks the whole codebase. It needs a free API key from https://context7.com/dashboard, in `.claude/settings.local.json` (never commit it):
+```json
+{ "env": { "CONTEXT7_API_KEY": "<your key>" } }
+```
+Restart Claude Code afterwards, and approve the `context7` server when it asks.
+
+**UI check:** in Claude Code, run `/ui-check` after every new feature. Claude uses the app in a real browser through Playwright MCP, and checks that existing features still work and that every screen fits phones. It needs Google Chrome, and runs on its own copy of the app (ports 8001 and 5174) with a temporary database. The first time, approve the `playwright` server from `.mcp.json` when Claude Code asks.
+
+### 6. Link checks and share emails with n8n (optional)
+n8n workflows find broken links, email their owners, check links in a Google Sheet, and email people when a link is shared with them. See [`n8n/README.md`](n8n/README.md).
 
 ## Configuration
 | File | Variable | Default | Purpose |
 |------|----------|---------|---------|
 | `backend/.env` | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase` | App database |
 | | `TEST_DATABASE_URL` | `…/linkknoledgebase_test` | Database for `pytest` |
-| | `JWT_SECRET` | none (required) | Signs the session tokens |
+| | `JWT_SECRET` | none (required) | Signs the session tokens; at least 32 characters |
 | | `JWT_ALGORITHM` | `HS256` | JWT algorithm |
 | | `JWT_EXPIRE_MINUTES` | `10080` (7 days) | Session length; after it expires the user signs in again |
-| | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS |
+| | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS, and where share emails link to |
+| | `N8N_SHARE_WEBHOOK_URL` | empty | n8n webhook that emails people about shared links; empty sends none |
+| | `N8N_WEBHOOK_SECRET` | empty | Sent with every webhook call; required when the URL is set |
 | `frontend/.env` | `VITE_API_BASE_URL` | `http://localhost:8000/api` | Where the frontend calls the API |
 
 If you run the frontend on another port or host, set `FRONTEND_ORIGIN` to match and restart the backend.

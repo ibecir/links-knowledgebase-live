@@ -2,8 +2,9 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 import pytest
+from pydantic import ValidationError
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.services.auth_service import create_access_token
 
 
@@ -139,3 +140,11 @@ def test_me_with_non_numeric_subject(client):
     )
 
     assert_unauthorized(client.get("/api/auth/me", headers=auth_header(token)))
+
+
+# ---------- settings ----------
+
+def test_short_secret_is_refused_without_printing_it():
+    with pytest.raises(ValidationError, match="at least 32 characters") as error:
+        Settings(jwt_secret="do-not-print")
+    assert "do-not-print" not in str(error.value)

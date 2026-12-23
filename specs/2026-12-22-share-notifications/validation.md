@@ -7,7 +7,7 @@ This phase is done and can be merged into `main` when **every** check below pass
 - [ ] Sharing with a person makes one call with that recipient, including an email that has never signed in.
 - [ ] Sharing with a team makes one call with every member except the person sharing, whether or not they own the team.
 - [ ] A team with no other members makes no call.
-- [ ] The message has the fields in the requirements, and the call carries the secret.
+- [ ] The message has the fields in the requirements, `app_url` follows `FRONTEND_ORIGIN`, and the call carries the secret.
 - [ ] Refused shares (`400`, `403`, `404`, `409`, `422`), changed permissions and removed shares make no call.
 - [ ] When n8n is unreachable, times out or answers with an error, the share is saved and returns `201`.
 - [ ] Without a webhook URL no call is made. A URL without a secret is refused at startup.
@@ -22,7 +22,8 @@ This phase is done and can be merged into `main` when **every** check below pass
 Run both apps against a temporary database.
 - [ ] Sharing with a person from the UI delivers one email to the test recipient, with the right link, sender and permission.
 - [ ] Sharing with a team of three delivers two emails, both naming the team.
-- [ ] The email is readable on a phone, and its link opens.
+- [ ] The email is readable on a phone, its link opens, and its button opens "Shared with me" on this computer.
+- [ ] The button signs in as the recipient, both when signed out and when signed in as someone else, and leaves no email in the address bar.
 - [ ] With n8n stopped, sharing from the UI is as fast as before and shows no error; the backend logs the failure.
 
 ## 4. Rules & scope

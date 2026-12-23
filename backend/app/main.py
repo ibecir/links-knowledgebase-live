@@ -12,18 +12,10 @@ logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
-app = FastAPI(title="Link Manager API")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[settings.frontend_origin],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+api = FastAPI(title="Link Manager API")
 
 
-@app.exception_handler(Exception)
+@api.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Keep unexpected errors JSON, like every other response."""
     logger.exception("Unhandled error on %s %s", request.method, request.url.path)
@@ -57,12 +49,22 @@ async def service_error_handler(request: Request, exc: Exception) -> JSONRespons
 
 
 for error in SERVICE_ERRORS:
-    app.add_exception_handler(error, service_error_handler)
+    api.add_exception_handler(error, service_error_handler)
 
 
-app.include_router(health.router, prefix="/api")
-app.include_router(auth.router, prefix="/api")
+api.include_router(health.router, prefix="/api")
+api.include_router(auth.router, prefix="/api")
 # Before links, so /links/shared is not read as a link id.
-app.include_router(shares.router, prefix="/api")
-app.include_router(links.router, prefix="/api")
-app.include_router(teams.router, prefix="/api")
+api.include_router(shares.router, prefix="/api")
+api.include_router(links.router, prefix="/api")
+api.include_router(teams.router, prefix="/api")
+
+# Around the whole API, not added with add_middleware(): the 500 responses above are made
+# outside added middleware, and without CORS headers the browser hides them from the frontend.
+app = CORSMiddleware(
+    api,
+    allow_origins=[settings.frontend_origin],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)

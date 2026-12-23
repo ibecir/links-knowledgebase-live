@@ -54,7 +54,7 @@ Spec: `specs/2026-12-22-sharing-teams/`.
 - Tests: team roles, view vs. edit, access ending when a share, membership or team is removed, and unknown emails.
 - **Done when:** a user can create a team, share one link with several users and teams from the UI, recipients see it under "Shared with me" with the right permission, nobody else can reach it, and `pytest` passes.
 
-### Phase 8 — Link health with n8n
+### Phase 8 — Link health with n8n ✅
 Spec: `specs/2026-12-22-n8n-link-health/`. Five workflows on the local n8n instance, stored in the repo under `n8n/`.
 - **App:** a link's `health` (`unchecked|ok|broken|unsure`), separate from the RAG `status`, + migration; a "Broken" badge on link cards.
 - **Check links:** shared sub-workflow that decides whether a URL works.
@@ -64,20 +64,38 @@ Spec: `specs/2026-12-22-n8n-link-health/`. Five workflows on the local n8n insta
 - **Fill in missing titles:** read the page title for links saved without one.
 - **Done when:** all five workflows run on the local n8n instance, a broken link shows as broken in the sheet, the database and the app, and its owner gets one email a day listing it.
 
-### Phase 9 — Share notifications with n8n
+### Phase 9 — Share notifications with n8n ✅
 Spec: `specs/2026-12-22-share-notifications/`. Starts after Phase 8 is merged; uses the same Gmail credential.
 - **Backend:** after a link is shared, call an n8n webhook with the link, who shared it and who receives it. Sharing never waits for it or fails because of it.
 - **Workflow:** `LM · Share notification` emails each recipient the shared link: the person, or every team member except the one sharing.
 - Tests: the right recipients, no call for refused or changed shares, and sharing still works when n8n is off.
 - **Done when:** sharing a link with a person or a team from the UI emails each recipient that link, sharing works the same with n8n stopped, and `pytest` passes.
 
+## Development tools
+
+### Phase 10 — UI checks with Playwright MCP ✅
+Spec: `specs/2026-12-23-playwright-mcp/`. A development tool; the app itself does not change.
+- **Server:** Playwright MCP in the project's `.mcp.json`, so Claude can use the app in a real browser.
+- **`/ui-check` skill:** runs a second copy of the app on its own database, then checks that existing features still work and that every screen fits phones, tablets and desktops.
+- **Workflow:** the check runs after every new feature, and a phase is not done until it passes.
+- **First check** of the app as it is now.
+- **Done when:** `/ui-check` passes on the current app, and leaves your data and running apps untouched.
+
+### Phase 11 — Library docs with Context7 MCP
+Spec: `specs/2026-12-23-context7-mcp/`. A development tool, plus the fixes from its first check.
+- **Server:** Context7 MCP in `.mcp.json`, so code is written against the current docs of the libraries we use. The API key stays out of the repo.
+- **`/docs-check` skill:** checks new code against those docs, fixes small findings and reports the rest.
+- **Workflow:** runs after a feature is implemented and before `/ui-check`.
+- **First check** of the whole codebase: four defects and a few small updates.
+- **Done when:** the defects are fixed with tests, and `/docs-check` and then `/ui-check` pass.
+
 ## Future (high level)
 
-### Phase 10 — RAG ingestion
+### Phase 12 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 11 — Ask your links
+### Phase 13 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 12 — MCP tool
+### Phase 14 — MCP tool
 - MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.

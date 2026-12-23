@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import BaseModel, BeforeValidator, ConfigDict, HttpUrl, StringConstraints, field_validator
 
 from app.models import LinkHealth, LinkStatus
+from app.schemas.common import NoNul
 
 
 def _blank_to_none(value: object) -> object:
@@ -14,10 +15,10 @@ def _blank_to_none(value: object) -> object:
 
 
 Title = Annotated[
-    Annotated[str, StringConstraints(max_length=255)] | None, BeforeValidator(_blank_to_none)
+    Annotated[str, StringConstraints(max_length=255), NoNul] | None, BeforeValidator(_blank_to_none)
 ]
 Description = Annotated[
-    Annotated[str, StringConstraints(max_length=2000)] | None, BeforeValidator(_blank_to_none)
+    Annotated[str, StringConstraints(max_length=2000), NoNul] | None, BeforeValidator(_blank_to_none)
 ]
 
 

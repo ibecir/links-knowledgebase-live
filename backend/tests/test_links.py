@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from tests.helpers import assert_error, create
+from tests.helpers import assert_error, create, create_team
 
 
 # ---------- auth ----------
@@ -328,3 +328,50 @@ def test_other_users_link_returns_404_and_is_untouched(client, alice, bob, metho
 
     assert_error(response, 404)
     assert client.get(f"/api/links/{link['id']}", headers=bob).json() == link
+
+
+# ---------- values the database cannot store ----------
+
+TOO_LARGE = 2**31  # ids are 32-bit integers
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("GET", f"/api/links/{TOO_LARGE}", None),
+        ("PUT", f"/api/links/{TOO_LARGE}", {"url": "https://example.com"}),
+        ("PATCH", f"/api/links/{TOO_LARGE}", {"title": "x"}),
+        ("DELETE", f"/api/links/{TOO_LARGE}", None),
+        ("GET", f"/api/links/{TOO_LARGE}/shares", None),
+        ("POST", f"/api/links/{TOO_LARGE}/shares", {"email": "bob@example.com"}),
+        ("POST", "/api/links/{link}/shares", {"team_id": TOO_LARGE}),
+        ("PATCH", f"/api/links/{{link}}/shares/{TOO_LARGE}", {"permission": "edit"}),
+        ("DELETE", f"/api/links/{{link}}/shares/{TOO_LARGE}", None),
+        ("PATCH", f"/api/teams/{TOO_LARGE}", {"name": "x"}),
+        ("DELETE", f"/api/teams/{TOO_LARGE}", None),
+        ("POST", f"/api/teams/{TOO_LARGE}/members", {"email": "bob@example.com"}),
+        ("DELETE", f"/api/teams/{{team}}/members/{TOO_LARGE}", None),
+    ],
+)
+def test_too_large_id_returns_422(client, alice, method, path, body):
+    link = create(client, alice, url="https://example.com/a")
+    team = create_team(client, alice)
+    path = path.format(link=link["id"], team=team["id"])
+
+    assert_error(client.request(method, path, json=body, headers=alice), 422)
+
+
+def test_largest_id_returns_404(client, alice):
+    assert_error(client.get(f"/api/links/{TOO_LARGE - 1}", headers=alice), 404)
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/api/links", {"url": "https://example.com", "title": "a\x00b"}),
+        ("/api/links", {"url": "https://example.com", "description": "a\x00b"}),
+        ("/api/teams", {"name": "a\x00b"}),
+    ],
+)
+def test_nul_character_returns_422(client, alice, path, body):
+    assert_error(client.post(path, json=body, headers=alice), 422)

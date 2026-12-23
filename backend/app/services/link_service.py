@@ -99,7 +99,6 @@ def create_link(
     link = Link(user_id=user.id, url=url, title=title, description=description)
     db.add(link)
     _commit(db)
-    db.refresh(link)
     return link
 
 
@@ -126,7 +125,7 @@ def update_link(db: Session, user: User, link_id: int, changes: Mapping[str, Any
         if is_owner:
             raise
         raise OwnerDuplicateLinkError from exc
-    db.refresh(link)
+    db.refresh(link)  # updated_at is set by the database, and only inserts return such values
     return link
 
 

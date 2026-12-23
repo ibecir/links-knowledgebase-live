@@ -42,7 +42,7 @@ backend/
 ### Rules
 - **All responses are JSON**, including errors. Error shape: `{"detail": "<message>"}` (FastAPI's default; validation errors keep FastAPI's 422 list format).
 - **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `403` visible to the user but not allowed (e.g. editing a view-only link), `404` not found (also for a link or team the user has no access to), `409` duplicate, `422` validation error.
-- **Pydantic** for every request body and response model (`response_model=`).
+- **Pydantic** for every request body and response. The return type of the endpoint is the response model; `response_model=` only when they differ.
 - **SQLAlchemy** as the ORM; no raw SQL in routers.
 - **CORS middleware** allows the frontend origin from `FRONTEND_ORIGIN` (default `http://localhost:5173`).
 - Routers stay thin; business logic lives in `services/`.
@@ -135,7 +135,7 @@ N8N_WEBHOOK_SECRET=
 frontend/
 ├── src/
 │   ├── components/      # Reusable UI (LinkCard, LinkForm, LinkTabs, Modal, ConfirmModal, ShareModal, TeamCard, TextForm, StatusBadge, Spinner, ErrorMessage, Layout)
-│   ├── pages/           # LoginPage, LinksPage, SharedLinksPage, TeamsPage
+│   ├── pages/           # LoginPage, EmailLinkPage, LinksPage, SharedLinksPage, TeamsPage
 │   ├── hooks/           # useList (fetch + loading/error state), used by useLinks, useSharedLinks, useTeams, useShares
 │   ├── services/
 │   │   └── api.js       # ALL API calls centralized here
@@ -151,7 +151,7 @@ frontend/
 - **Every HTTP call goes through `services/api.js`**: one `fetch` wrapper that prefixes `VITE_API_BASE_URL`, adds the `Bearer` token, parses JSON, throws readable errors from `detail`, and logs out on `401`.
 - **Loading and error states** for every async operation (list, create, update, delete, login).
 - **Actions open in a modal:** every form (add/edit link, new/rename team, add member, share) and every confirmation (delete, remove, leave) opens in `Modal`, built on the native `<dialog>` element. Pages and cards only show content and buttons. Errors show inside the modal, which stays open. Esc, the close button and Cancel close it; a click outside does not, so typed text is not lost. After a mutation the list is updated from the API response, without refetching.
-- **Sharing:** `/` lists the user's own links and `/shared` the links shared with them, switched by tabs; `/teams` manages teams. Sharing happens in a modal opened from the user's own link card. Actions the user is not allowed to do are not shown.
+- **Sharing:** `/` lists the user's own links and `/shared` the links shared with them, switched by tabs; `/teams` manages teams. `/open?email=…`, used in share emails, signs in as that user and goes to `/shared`. Sharing happens in a modal opened from the user's own link card. Actions the user is not allowed to do are not shown.
 - **Mobile-first, responsive** layout (single column on phones, wider container on desktop).
 - **Clean, minimal UI** — no unnecessary components, animations or libraries.
 
@@ -179,6 +179,34 @@ n8n/
 - From inside Docker, the database is at `host.docker.internal:5432`.
 - Workflows are imported switched off. Scheduled ones run only after they are published in n8n.
 - URLs come from users, so the checker refuses addresses on the local machine or a private network.
+
+---
+
+## Development tools (MCP)
+MCP servers that help build and check the app. They are not part of the app and add no dependencies to it.
+
+```
+.mcp.json                # Project MCP servers, shared through the repo
+.claude/skills/ui-check/
+├── SKILL.md             # The steps of the check
+└── servers.sh           # Starts and stops the copy of the app it runs on
+.claude/skills/docs-check/
+└── SKILL.md             # Checks code against the current library docs
+```
+
+| Server | Use |
+|--------|-----|
+| Context7 (hosted, `mcp.context7.com`) | Current library docs: before writing code that uses a library, and in `/docs-check` after every new feature |
+| Playwright (`@playwright/mcp`, pinned version) | `/ui-check`: uses the app in headless Chrome after every new feature |
+
+### Rules
+- Order after a feature is implemented: `/docs-check`, then `/ui-check`.
+- Questions sent to Context7 never contain project code, names or secrets.
+- `/ui-check` never touches the real data. It runs a second copy of the app: backend on `8001`, frontend on `5174`, database `linkknoledgebase_uicheck`, created at the start and dropped at the end. Share emails are off.
+- It checks the existing features, the new one, and the layout at 375, 768 and 1280px.
+- A check that did not run in the browser is reported as not run, never as passed.
+- Screenshots go to `.playwright-mcp/`, which is not committed.
+- No secrets in `.mcp.json`. It names `CONTEXT7_API_KEY`; the value is in `.claude/settings.local.json`, which is not committed.
 
 ---
 
