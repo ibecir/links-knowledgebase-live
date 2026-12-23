@@ -89,13 +89,20 @@ Spec: `specs/2026-12-23-context7-mcp/`. A development tool, plus the fixes from 
 - **First check** of the whole codebase: four defects and a few small updates.
 - **Done when:** the defects are fixed with tests, and `/docs-check` and then `/ui-check` pass.
 
+### Phase 12 — Google Sheet report from Claude Code
+Spec: `specs/2026-12-23-n8n-mcp/`. A development tool; the app itself does not change.
+- **Server:** the local n8n's own MCP server in `.mcp.json`. The access token stays out of the repo.
+- **`/sheet-report` command:** runs `LM · Google Sheet report` on a sheet and reports the result.
+- **Workflow:** ends by itself when started through MCP, instead of waiting for someone to open its last form page.
+- **Done when:** `/sheet-report <sheet url>` updates the sheet and reports the counts, a wrong sheet gives a clear message, no run is left waiting, and the form still works in the browser.
+
 ## Future (high level)
 
-### Phase 12 — RAG ingestion
+### Phase 13 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 13 — Ask your links
+### Phase 14 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 14 — MCP tool
+### Phase 15 — MCP tool
 - MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.

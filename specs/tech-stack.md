@@ -192,12 +192,15 @@ MCP servers that help build and check the app. They are not part of the app and 
 └── servers.sh           # Starts and stops the copy of the app it runs on
 .claude/skills/docs-check/
 └── SKILL.md             # Checks code against the current library docs
+.claude/skills/sheet-report/
+└── SKILL.md             # Runs the Google Sheet report in n8n
 ```
 
 | Server | Use |
 |--------|-----|
 | Context7 (hosted, `mcp.context7.com`) | Current library docs: before writing code that uses a library, and in `/docs-check` after every new feature |
 | Playwright (`@playwright/mcp`, pinned version) | `/ui-check`: uses the app in headless Chrome after every new feature |
+| n8n (`n8n-mcp`, the local instance at `localhost:5678`) | `/sheet-report`: runs `LM · Google Sheet report` on a sheet |
 
 ### Rules
 - Order after a feature is implemented: `/docs-check`, then `/ui-check`.
@@ -206,7 +209,9 @@ MCP servers that help build and check the app. They are not part of the app and 
 - It checks the existing features, the new one, and the layout at 375, 768 and 1280px.
 - A check that did not run in the browser is reported as not run, never as passed.
 - Screenshots go to `.playwright-mcp/`, which is not committed.
-- No secrets in `.mcp.json`. It names `CONTEXT7_API_KEY`; the value is in `.claude/settings.local.json`, which is not committed.
+- No secrets in `.mcp.json`. It names `CONTEXT7_API_KEY` and `N8N_MCP_TOKEN`; the values are in `.claude/settings.local.json`, which is not committed.
+- `/sheet-report` runs only when the user types it, because it writes to a sheet. It uses only the local `n8n-mcp` server, never another n8n connected to the Claude account.
+- Only workflows meant to be started by Claude have MCP access switched on in n8n (`availableInMCP`).
 
 ---
 
