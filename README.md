@@ -1,6 +1,6 @@
 # Link Manager
 
-Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). They can create teams and share a link with any number of people and teams, as "can view" or "can edit". Later, every saved link will be sent to a RAG service to build a personal knowledge base you can ask questions about, and the app will be exposed as an MCP tool.
+Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). They can create teams and share a link with any number of people and teams, as "can view" or "can edit". Later, every saved link will be sent to a RAG service to build a personal knowledge base you can ask questions about. AI assistants can manage a user's links through the app's own MCP server.
 
 - **Backend:** Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL (`backend/`)
 - **Frontend:** React, Vite, Zustand (`frontend/`)
@@ -72,6 +72,24 @@ n8n workflows find broken links, email their owners, check links in a Google She
 
 In Claude Code, `/sheet-report <sheet url> [tab name]` checks the links in a Google Sheet. It needs an n8n access token in `.claude/settings.local.json`; [how to set it up](n8n/README.md#google-sheet-report-from-claude-code).
 
+### 7. Links from an AI assistant (MCP, optional)
+The backend has its own MCP server at `http://localhost:8000/mcp`, with four tools: `create_link`, `read_links`, `update_link` and `delete_link`. An assistant can do what the token's user can do in the app, no more.
+
+1. With the backend running, get a token for your email. A new email creates a new user, so check the spelling:
+   ```bash
+   curl -s http://localhost:8000/api/auth/login -H 'Content-Type: application/json' \
+     -d '{"email": "you@example.com"}' | python3 -c 'import json, sys; print(json.load(sys.stdin)["access_token"])'
+   ```
+2. **Claude Code in this project:** add it to `env` in `.claude/settings.local.json` (never commit it), restart Claude Code, and approve the `link-manager` server when it asks:
+   ```json
+   { "env": { "LINK_MANAGER_TOKEN": "<your token>" } }
+   ```
+   **Other coding tools:** add a streamable HTTP server with that URL and the header `Authorization: Bearer <your token>`.
+
+Treat the token like a password: it gives full access to that user's links. It works for 7 days (`JWT_EXPIRE_MINUTES`); after that the server answers `401`, and you repeat the steps.
+
+**Deploying it later:** the MCP server is deployed with the backend. It needs HTTPS and `MCP_PUBLIC_HOST` set to the public hostname; other hosts are refused with `421`. Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`. It keeps nothing between requests, so `--workers` can be any number. Decide first who may reach it: login needs only an email, so anyone who knows a user's email can get a token for them.
+
 ## Configuration
 | File | Variable | Default | Purpose |
 |------|----------|---------|---------|
@@ -83,6 +101,7 @@ In Claude Code, `/sheet-report <sheet url> [tab name]` checks the links in a Goo
 | | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS, and where share emails link to |
 | | `N8N_SHARE_WEBHOOK_URL` | empty | n8n webhook that emails people about shared links; empty sends none |
 | | `N8N_WEBHOOK_SECRET` | empty | Sent with every webhook call; required when the URL is set |
+| | `MCP_PUBLIC_HOST` | empty | Public hostname of the MCP server once deployed; empty accepts only localhost |
 | `frontend/.env` | `VITE_API_BASE_URL` | `http://localhost:8000/api` | Where the frontend calls the API |
 
 If you run the frontend on another port or host, set `FRONTEND_ORIGIN` to match and restart the backend.

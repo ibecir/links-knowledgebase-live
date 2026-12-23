@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     # Emails about shared links; without a URL none are sent.
     n8n_share_webhook_url: str = ""
     n8n_webhook_secret: str = ""
+    # Hostname the MCP server is reached at once deployed; empty accepts only localhost.
+    mcp_public_host: str = ""
 
     @model_validator(mode="after")
     def webhook_needs_a_secret(self) -> Self:

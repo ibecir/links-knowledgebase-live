@@ -20,6 +20,7 @@ if _settings.test_database_url == _settings.database_url:
 os.environ["DATABASE_URL"] = _settings.test_database_url
 # Tests must never send real emails, whatever backend/.env says.
 os.environ["N8N_SHARE_WEBHOOK_URL"] = ""
+os.environ["MCP_PUBLIC_HOST"] = ""
 get_settings.cache_clear()
 
 from alembic import command  # noqa: E402
@@ -58,8 +59,9 @@ def db_session():
 def client(db_session):
     api.dependency_overrides[get_db] = lambda: db_session
     try:
-        with TestClient(app) as test_client:
-            yield test_client
+        # Without "with", so the app's lifespan does not run: the MCP server in it can start
+        # only once per process. Only the MCP tests need it (tests/test_mcp.py).
+        yield TestClient(app)
     finally:
         api.dependency_overrides.clear()
 
