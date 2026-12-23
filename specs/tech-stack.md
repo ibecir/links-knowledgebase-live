@@ -42,7 +42,7 @@ backend/
 ### Rules
 - **All responses are JSON**, including errors. Error shape: `{"detail": "<message>"}` (FastAPI's default; validation errors keep FastAPI's 422 list format).
 - **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `403` visible to the user but not allowed (e.g. editing a view-only link), `404` not found (also for a link or team the user has no access to), `409` duplicate, `422` validation error.
-- **Pydantic** for every request body and response model (`response_model=`).
+- **Pydantic** for every request body and response. The return type of the endpoint is the response model; `response_model=` only when they differ.
 - **SQLAlchemy** as the ORM; no raw SQL in routers.
 - **CORS middleware** allows the frontend origin from `FRONTEND_ORIGIN` (default `http://localhost:5173`).
 - Routers stay thin; business logic lives in `services/`.
@@ -190,18 +190,23 @@ MCP servers that help build and check the app. They are not part of the app and 
 .claude/skills/ui-check/
 ├── SKILL.md             # The steps of the check
 └── servers.sh           # Starts and stops the copy of the app it runs on
+.claude/skills/docs-check/
+└── SKILL.md             # Checks code against the current library docs
 ```
 
 | Server | Use |
 |--------|-----|
+| Context7 (hosted, `mcp.context7.com`) | Current library docs: before writing code that uses a library, and in `/docs-check` after every new feature |
 | Playwright (`@playwright/mcp`, pinned version) | `/ui-check`: uses the app in headless Chrome after every new feature |
 
 ### Rules
+- Order after a feature is implemented: `/docs-check`, then `/ui-check`.
+- Questions sent to Context7 never contain project code, names or secrets.
 - `/ui-check` never touches the real data. It runs a second copy of the app: backend on `8001`, frontend on `5174`, database `linkknoledgebase_uicheck`, created at the start and dropped at the end. Share emails are off.
 - It checks the existing features, the new one, and the layout at 375, 768 and 1280px.
 - A check that did not run in the browser is reported as not run, never as passed.
 - Screenshots go to `.playwright-mcp/`, which is not committed.
-- No secrets in `.mcp.json`.
+- No secrets in `.mcp.json`. It names `CONTEXT7_API_KEY`; the value is in `.claude/settings.local.json`, which is not committed.
 
 ---
 

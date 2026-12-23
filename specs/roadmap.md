@@ -82,7 +82,12 @@ Spec: `specs/2026-12-23-playwright-mcp/`. A development tool; the app itself doe
 - **Done when:** `/ui-check` passes on the current app, and leaves your data and running apps untouched.
 
 ### Phase 11 — Library docs with Context7 MCP
-- Context7 MCP in `.mcp.json`, so code is written against the current docs of the libraries we use. Adds a rule on when to use it to `CLAUDE.md`.
+Spec: `specs/2026-12-23-context7-mcp/`. A development tool, plus the fixes from its first check.
+- **Server:** Context7 MCP in `.mcp.json`, so code is written against the current docs of the libraries we use. The API key stays out of the repo.
+- **`/docs-check` skill:** checks new code against those docs, fixes small findings and reports the rest.
+- **Workflow:** runs after a feature is implemented and before `/ui-check`.
+- **First check** of the whole codebase: four defects and a few small updates.
+- **Done when:** the defects are fixed with tests, and `/docs-check` and then `/ui-check` pass.
 
 ## Future (high level)
 
