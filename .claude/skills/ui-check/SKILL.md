@@ -9,6 +9,8 @@ Use the app like a user would, through the Playwright MCP tools (`mcp__playwrigh
 
 **If those tools are not available, stop and say so.** The user has to approve the `playwright` server from `.mcp.json` or restart the session. Do not replace the browser with reading code or calling the API, and never report a check as passed if it did not run in the browser.
 
+**If code changed and `/docs-check` has not run on it yet, run that first.** It may change code, and this check should cover the result.
+
 ## 1. Start
 ```bash
 .claude/skills/ui-check/servers.sh start

@@ -28,5 +28,8 @@ See `tech-stack.md` for the details.
    - `plan.md`: numbered task groups
    - `validation.md`: checks that must pass before merging
 3. Implement **only** the current phase. Anything out of scope goes to a later phase.
-4. After implementing a feature that can affect the app, run the `/ui-check` skill (Playwright MCP). It checks that nothing broke and that the app works on phones. A phase is not done until it passes.
-5. When every check in `validation.md` passes, mark the phase done in `specs/roadmap.md`.
+4. Before writing code that uses a library's API, look it up with Context7 MCP instead of relying on memory. Never send project code, names or secrets in a query.
+5. After implementing a feature, always run these two skills, in this order. A phase is not done until both pass.
+   1. `/docs-check` (Context7 MCP): checks the new code against the current library docs.
+   2. `/ui-check` (Playwright MCP), if the feature can affect the app: checks that nothing broke and that the app works on phones.
+6. When every check in `validation.md` passes, mark the phase done in `specs/roadmap.md`.

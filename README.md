@@ -59,6 +59,12 @@ cd backend && source .venv/bin/activate && pytest   # API tests (needs linkknole
 cd frontend && npm run lint && npm run build        # lint + production build
 ```
 
+**Docs check:** in Claude Code, `/docs-check` runs after every new feature, before the UI check. Claude compares the new code with the current docs of the libraries through Context7 MCP, fixes small findings and reports the rest. `/docs-check all` checks the whole codebase. It needs a free API key from https://context7.com/dashboard, in `.claude/settings.local.json` (never commit it):
+```json
+{ "env": { "CONTEXT7_API_KEY": "<your key>" } }
+```
+Restart Claude Code afterwards, and approve the `context7` server when it asks.
+
 **UI check:** in Claude Code, run `/ui-check` after every new feature. Claude uses the app in a real browser through Playwright MCP, and checks that existing features still work and that every screen fits phones. It needs Google Chrome, and runs on its own copy of the app (ports 8001 and 5174) with a temporary database. The first time, approve the `playwright` server from `.mcp.json` when Claude Code asks.
 
 ### 6. Link checks and share emails with n8n (optional)
