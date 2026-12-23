@@ -96,13 +96,24 @@ Spec: `specs/2026-12-23-n8n-mcp/`. A development tool; the app itself does not c
 - **Workflow:** ends by itself when started through MCP, instead of waiting for someone to open its last form page.
 - **Done when:** `/sheet-report <sheet url>` updates the sheet and reports the counts, a wrong sheet gives a clear message, no run is left waiting, and the form still works in the browser.
 
+## AI assistants
+
+### Phase 13 — Links MCP server
+Spec: `specs/2026-12-23-links-mcp/`. Runs locally for now, and is built so that deploying it later is configuration only.
+- **Server:** our own MCP server at `/mcp`, inside the backend, using the same services and access rules as the API.
+- **Tools:** `create_link`, `read_links`, `update_link` and `delete_link`.
+- **Auth:** the JWT from the email login, as a bearer token. No OAuth.
+- Tests: every tool, the access rules, refused tokens and refused hosts.
+- **Done when:** Claude Code can create, read, update and delete a user's links through the MCP server, a request without a valid token gets `401`, and `pytest` passes.
+
 ## Future (high level)
 
-### Phase 13 — RAG ingestion
+### Phase 14 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 14 — Ask your links
+### Phase 15 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 15 — MCP tool
-- MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.
+### Phase 16 — Deploy the MCP server
+- Put the backend and its MCP server on a public host with HTTPS, so other people can connect with their own token. Decide first whether access must be limited: login needs only an email.
+- Add an `ask_knowledge_base` tool, once Phase 15 exists.

@@ -9,6 +9,7 @@
 | ORM / DB  | SQLAlchemy 2.x, PostgreSQL 16+ (installed locally), Alembic migrations, psycopg 3 driver |
 | Validation| Pydantic v2, pydantic-settings (config)                               |
 | Auth      | Email-only login, stateless JWT (PyJWT, HS256)                         |
+| MCP server| Official MCP Python SDK (`mcp` 2.x), streamable HTTP, inside the backend |
 | Tests     | pytest + FastAPI `TestClient` (httpx2), separate Postgres test database |
 | Frontend  | React + Vite (JavaScript/JSX), React Router (`react-router` package), oxlint |
 | State     | Zustand (user/auth state)                                              |
@@ -24,7 +25,9 @@
 backend/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py          # FastAPI app, CORS, router registration, error handlers
+│   ├── main.py          # FastAPI app, CORS, router registration, error handlers, the /mcp route
+│   ├── mcp_server.py    # MCP server: token check and the four link tools
+│   ├── errors.py        # Service exceptions with their status code and message (API and MCP)
 │   ├── config.py        # Settings (pydantic-settings, reads .env)
 │   ├── dependencies.py  # Shared FastAPI dependencies (get_current_user)
 │   ├── database.py      # SQLAlchemy engine, SessionLocal, Base, get_db dependency
@@ -82,6 +85,22 @@ backend/
 
 All `/api/links` and `/api/teams` endpoints require a valid JWT.
 
+### MCP server
+`http://localhost:8000/mcp`, streamable HTTP, in the same process as the API.
+
+| Tool | Input | Result |
+|------|-------|--------|
+| `create_link` | `url`, `title?`, `description?` | The new link |
+| `read_links` | `link_id?` | Own and shared links, newest first, or the one asked for. Each has `access` (`owner`, `edit`, `view`) and `owner_email` |
+| `update_link` | `link_id`, `url?`, `title?`, `description?` | The changed link. Omitted fields stay as they are; an empty title or description is cleared |
+| `delete_link` | `link_id` | A confirmation |
+
+- Tools are a thin layer like the routers: they call `services/`, and the access rules below apply unchanged.
+- Every request needs `Authorization: Bearer <JWT>`, the token from `/api/auth/login`. Otherwise `401`. No OAuth, and no OAuth metadata is published.
+- A refused action is a tool error with the same message as the API. Unexpected errors are logged and never described to the client.
+- Stateless with JSON responses: nothing is kept between requests, so any number of workers can serve it.
+- Only requests addressed to localhost are accepted, plus `MCP_PUBLIC_HOST` when it is set.
+
 ### Access rules
 | Action | Link owner | `edit` share | `view` share | No access |
 |--------|------------|--------------|--------------|-----------|
@@ -124,6 +143,8 @@ FRONTEND_ORIGIN=http://localhost:5173
 # Optional: emails about shared links. Leave the URL empty to send none.
 N8N_SHARE_WEBHOOK_URL=
 N8N_WEBHOOK_SECRET=
+# Optional: the public hostname of the MCP server once deployed. Empty accepts only localhost.
+MCP_PUBLIC_HOST=
 ```
 
 ---
@@ -200,6 +221,7 @@ MCP servers that help build and check the app. They are not part of the app and 
 |--------|-----|
 | Context7 (hosted, `mcp.context7.com`) | Current library docs: before writing code that uses a library, and in `/docs-check` after every new feature |
 | Playwright (`@playwright/mcp`, pinned version) | `/ui-check`: uses the app in headless Chrome after every new feature |
+| Link Manager (`link-manager`, our own server at `localhost:8000/mcp`) | Create, read, update and delete links from Claude Code. Needs the backend running |
 | n8n (`n8n-mcp`, the local instance at `localhost:5678`) | `/sheet-report`: runs `LM · Google Sheet report` on a sheet |
 
 ### Rules
@@ -209,7 +231,7 @@ MCP servers that help build and check the app. They are not part of the app and 
 - It checks the existing features, the new one, and the layout at 375, 768 and 1280px.
 - A check that did not run in the browser is reported as not run, never as passed.
 - Screenshots go to `.playwright-mcp/`, which is not committed.
-- No secrets in `.mcp.json`. It names `CONTEXT7_API_KEY` and `N8N_MCP_TOKEN`; the values are in `.claude/settings.local.json`, which is not committed.
+- No secrets in `.mcp.json`. It names `CONTEXT7_API_KEY`, `N8N_MCP_TOKEN` and `LINK_MANAGER_TOKEN`; the values are in `.claude/settings.local.json`, which is not committed.
 - `/sheet-report` runs only when the user types it, because it writes to a sheet. It uses only the local `n8n-mcp` server, never another n8n connected to the Claude account.
 - Only workflows meant to be started by Claude have MCP access switched on in n8n (`availableInMCP`).
 
