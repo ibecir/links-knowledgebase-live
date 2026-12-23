@@ -157,6 +157,8 @@ def test_no_call_without_a_webhook_url(client, alice, link, webhook, monkeypatch
 def test_url_without_a_secret_is_refused_without_leaking_settings():
     with pytest.raises(ValidationError, match="N8N_WEBHOOK_SECRET is required") as error:
         Settings(
-            n8n_share_webhook_url=WEBHOOK_URL, n8n_webhook_secret="", jwt_secret="do-not-print"
+            n8n_share_webhook_url=WEBHOOK_URL,
+            n8n_webhook_secret="",
+            jwt_secret="do-not-print" * 3,
         )
     assert "do-not-print" not in str(error.value)

@@ -75,7 +75,7 @@ n8n workflows find broken links, email their owners, check links in a Google She
 |------|----------|---------|---------|
 | `backend/.env` | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase` | App database |
 | | `TEST_DATABASE_URL` | `…/linkknoledgebase_test` | Database for `pytest` |
-| | `JWT_SECRET` | none (required) | Signs the session tokens |
+| | `JWT_SECRET` | none (required) | Signs the session tokens; at least 32 characters |
 | | `JWT_ALGORITHM` | `HS256` | JWT algorithm |
 | | `JWT_EXPIRE_MINUTES` | `10080` (7 days) | Session length; after it expires the user signs in again |
 | | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS, and where share emails link to |

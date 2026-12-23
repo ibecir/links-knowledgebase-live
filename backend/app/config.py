@@ -1,7 +1,8 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Self
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -18,7 +19,7 @@ class Settings(BaseSettings):
 
     database_url: str
     test_database_url: str | None = None
-    jwt_secret: str
+    jwt_secret: str = Field(min_length=32)  # the minimum for HS256
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 10080  # 7 days
     frontend_origin: str = "http://localhost:5173"
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
     n8n_webhook_secret: str = ""
 
     @model_validator(mode="after")
-    def webhook_needs_a_secret(self) -> "Settings":
+    def webhook_needs_a_secret(self) -> Self:
         if self.n8n_share_webhook_url and not self.n8n_webhook_secret:
             raise ValueError("N8N_WEBHOOK_SECRET is required when N8N_SHARE_WEBHOOK_URL is set")
         return self

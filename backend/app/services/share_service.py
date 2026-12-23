@@ -78,7 +78,6 @@ def _create_share(db: Session, share: LinkShare) -> LinkShare:
     except IntegrityError as exc:
         db.rollback()
         raise AlreadySharedError from exc
-    db.refresh(share)
     return share
 
 

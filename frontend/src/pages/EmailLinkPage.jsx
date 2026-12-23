@@ -15,9 +15,17 @@ export default function EmailLinkPage() {
 
   useEffect(() => {
     if (!email) return
+    let ignore = false
     login(email)
-      .then(() => navigate('/shared', { replace: true }))
-      .catch((err) => setError(err.message))
+      .then(() => {
+        if (!ignore) navigate('/shared', { replace: true })
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message)
+      })
+    return () => {
+      ignore = true
+    }
   }, [email, login, navigate, attempt])
 
   if (!email) return <Navigate to="/shared" replace />

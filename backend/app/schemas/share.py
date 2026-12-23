@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
@@ -19,7 +20,7 @@ class ShareCreate(BaseModel):
     permission: SharePermission = SharePermission.VIEW
 
     @model_validator(mode="after")
-    def exactly_one_target(self) -> "ShareCreate":
+    def exactly_one_target(self) -> Self:
         if (self.email is None) == (self.team_id is None):
             raise ValueError("Send either email or team_id")
         return self

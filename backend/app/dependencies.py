@@ -24,7 +24,7 @@ def get_current_user(
         detail="Invalid or missing authentication token",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    if credentials is None or credentials.scheme.lower() != "bearer":
+    if credentials is None:  # no header, or not a bearer token
         raise unauthorized
     try:
         user_id = decode_access_token(credentials.credentials)

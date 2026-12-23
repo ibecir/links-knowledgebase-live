@@ -28,7 +28,6 @@ def get_or_create_user(db: Session, email: str) -> User:
         # Another request created the same user concurrently.
         db.rollback()
         return db.scalars(select(User).where(User.email == email)).one()
-    db.refresh(user)
     return user
 
 

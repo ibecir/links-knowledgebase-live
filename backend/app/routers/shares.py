@@ -9,7 +9,7 @@ from app.services import notification_service, share_service
 router = APIRouter(prefix="/links", tags=["sharing"])
 
 
-@router.get("/shared", response_model=list[SharedLinkOut])
+@router.get("/shared")
 def list_shared_links(db: DbSession, user: CurrentUser) -> list[SharedLinkOut]:
     """Links other users shared with the current user, newest first."""
     return [
@@ -24,12 +24,12 @@ def list_shared_links(db: DbSession, user: CurrentUser) -> list[SharedLinkOut]:
     ]
 
 
-@router.get("/{link_id}/shares", response_model=list[ShareOut])
+@router.get("/{link_id}/shares")
 def list_shares(link_id: DbId, db: DbSession, user: CurrentUser) -> list[ShareOut]:
     return [ShareOut.model_validate(s) for s in share_service.list_shares(db, user, link_id)]
 
 
-@router.post("/{link_id}/shares", response_model=ShareOut, status_code=status.HTTP_201_CREATED)
+@router.post("/{link_id}/shares", status_code=status.HTTP_201_CREATED)
 def create_share(
     link_id: DbId,
     body: ShareCreate,
@@ -51,7 +51,7 @@ def create_share(
     return ShareOut.model_validate(share)
 
 
-@router.patch("/{link_id}/shares/{share_id}", response_model=ShareOut)
+@router.patch("/{link_id}/shares/{share_id}")
 def update_share(
     link_id: DbId, share_id: DbId, body: ShareUpdate, db: DbSession, user: CurrentUser
 ) -> ShareOut:

@@ -8,18 +8,18 @@ from app.services import team_service
 router = APIRouter(prefix="/teams", tags=["teams"])
 
 
-@router.get("", response_model=list[TeamOut])
+@router.get("")
 def list_teams(db: DbSession, user: CurrentUser) -> list[TeamOut]:
     """The teams the current user belongs to, with their members."""
     return [TeamOut.model_validate(team) for team in team_service.list_teams(db, user)]
 
 
-@router.post("", response_model=TeamOut, status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED)
 def create_team(body: TeamInput, db: DbSession, user: CurrentUser) -> TeamOut:
     return TeamOut.model_validate(team_service.create_team(db, user, body.name))
 
 
-@router.patch("/{team_id}", response_model=TeamOut)
+@router.patch("/{team_id}")
 def rename_team(team_id: DbId, body: TeamInput, db: DbSession, user: CurrentUser) -> TeamOut:
     return TeamOut.model_validate(team_service.rename_team(db, user, team_id, body.name))
 
@@ -29,7 +29,7 @@ def delete_team(team_id: DbId, db: DbSession, user: CurrentUser) -> None:
     team_service.delete_team(db, user, team_id)
 
 
-@router.post("/{team_id}/members", response_model=TeamOut, status_code=status.HTTP_201_CREATED)
+@router.post("/{team_id}/members", status_code=status.HTTP_201_CREATED)
 def add_member(team_id: DbId, body: MemberAdd, db: DbSession, user: CurrentUser) -> TeamOut:
     """Add a member by email. Creates the user if they have never signed in."""
     return TeamOut.model_validate(team_service.add_member(db, user, team_id, body.email))

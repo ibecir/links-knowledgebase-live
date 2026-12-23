@@ -13,6 +13,6 @@ export const useAuthStore = create(
       },
       logout: () => set({ token: null, user: null }),
     }),
-    { name: 'link-manager-auth' },
+    { name: 'link-manager-auth', partialize: ({ user, token }) => ({ user, token }) },
   ),
 )
