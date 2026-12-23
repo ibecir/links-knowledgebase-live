@@ -59,6 +59,8 @@ cd backend && source .venv/bin/activate && pytest   # API tests (needs linkknole
 cd frontend && npm run lint && npm run build        # lint + production build
 ```
 
+**UI check:** in Claude Code, run `/ui-check` after every new feature. Claude uses the app in a real browser through Playwright MCP, and checks that existing features still work and that every screen fits phones. It needs Google Chrome, and runs on its own copy of the app (ports 8001 and 5174) with a temporary database. The first time, approve the `playwright` server from `.mcp.json` when Claude Code asks.
+
 ### 6. Link checks and share emails with n8n (optional)
 n8n workflows find broken links, email their owners, check links in a Google Sheet, and email people when a link is shared with them. See [`n8n/README.md`](n8n/README.md).
 

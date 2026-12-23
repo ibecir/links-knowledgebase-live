@@ -41,3 +41,4 @@ After every new feature, Claude uses the app in a real browser and reports wheth
 | D4 | Installed Google Chrome, headless, with a clean session each time | No browser download, no window in the way, and nothing left over from an earlier check. |
 | D5 | The server version is pinned | A check should not change because a tool was updated. |
 | D6 | The browser may only request the copy's addresses | Guards against opening the real app by mistake. It is not a security boundary. |
+| D7 | The check runs on a production build of the frontend | Vite allows one dev server per project, and yours may be running. It is also what users would get. |
