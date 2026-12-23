@@ -43,6 +43,7 @@ List the libraries and APIs the code in scope really uses. For each one:
 | Alembic | `/websites/alembic_sqlalchemy_en` |
 | Pydantic / pydantic-settings | `/pydantic/pydantic` / `/pydantic/pydantic-settings` |
 | PyJWT | `/jpadilla/pyjwt` |
+| MCP Python SDK | `/modelcontextprotocol/python-sdk` |
 | HTTPX2 | `/pydantic/httpx2` |
 | pytest | `/pytest-dev/pytest` |
 | React | `/reactjs/react.dev` |

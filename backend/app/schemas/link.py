@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, HttpUrl, StringConstraints, field_validator
 
@@ -65,3 +65,10 @@ class LinkOut(BaseModel):
     health_checked_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+class AccessibleLinkOut(LinkOut):
+    """A link the user owns or that is shared with them, and what they may do with it."""
+
+    access: Literal["owner", "edit", "view"]
+    owner_email: str

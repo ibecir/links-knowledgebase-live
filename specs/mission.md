@@ -52,10 +52,13 @@ Links stop working over time. An automation checks every saved link once a day a
 
 A user with broken links gets **one email a day** listing their own. Links shared with them are reported to the link's owner only.
 
+## AI assistants (MCP)
+The Link Manager has its own MCP server, so AI assistants can create, read, update and delete links on a user's behalf. It has one tool for each. An assistant signs in with the user's token and can do exactly what that user can do in the app, no more. It runs locally for now and will be deployed later for others to connect to.
+
 ## Future vision
 1. **RAG ingestion** — each link is passed to a RAG service via an API call, which fetches its content and builds a per-user knowledge base.
 2. **Ask your links** — users ask questions and receive answers grounded in (and citing) their saved links.
-3. **MCP tool** — the Link Manager is exposed as an MCP server so AI assistants can add links, list links and query the knowledge base on the user's behalf.
+3. **Public MCP server** — the MCP server is deployed so others can connect, and can also query the knowledge base.
 
 The MVP must leave room for these (status field, service layer, per-user ownership) without building any of them early.
 
