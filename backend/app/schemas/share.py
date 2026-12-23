@@ -4,6 +4,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from app.models import SharePermission
 from app.schemas.auth import NormalizedEmail
+from app.schemas.common import DbId
 from app.schemas.link import LinkOut
 from app.schemas.team import UserRef
 
@@ -14,7 +15,7 @@ class ShareCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: NormalizedEmail | None = None
-    team_id: int | None = None
+    team_id: DbId | None = None
     permission: SharePermission = SharePermission.VIEW
 
     @model_validator(mode="after")

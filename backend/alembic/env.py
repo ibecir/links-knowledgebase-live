@@ -20,7 +20,8 @@ if config.config_file_name is not None:
 
 # Use the app's DATABASE_URL unless a URL was set programmatically (e.g. by the tests).
 if not config.get_main_option("sqlalchemy.url"):
-    config.set_main_option("sqlalchemy.url", get_settings().database_url)
+    # A "%" has a special meaning in the config, so it is doubled.
+    config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 

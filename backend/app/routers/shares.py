@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, status
 
 from app.dependencies import CurrentUser, DbSession
+from app.schemas.common import DbId
 from app.schemas.link import LinkOut
 from app.schemas.share import SharedLinkOut, ShareCreate, ShareOut, ShareUpdate
 from app.services import notification_service, share_service
@@ -24,13 +25,13 @@ def list_shared_links(db: DbSession, user: CurrentUser) -> list[SharedLinkOut]:
 
 
 @router.get("/{link_id}/shares", response_model=list[ShareOut])
-def list_shares(link_id: int, db: DbSession, user: CurrentUser) -> list[ShareOut]:
+def list_shares(link_id: DbId, db: DbSession, user: CurrentUser) -> list[ShareOut]:
     return [ShareOut.model_validate(s) for s in share_service.list_shares(db, user, link_id)]
 
 
 @router.post("/{link_id}/shares", response_model=ShareOut, status_code=status.HTTP_201_CREATED)
 def create_share(
-    link_id: int,
+    link_id: DbId,
     body: ShareCreate,
     db: DbSession,
     user: CurrentUser,
@@ -52,12 +53,12 @@ def create_share(
 
 @router.patch("/{link_id}/shares/{share_id}", response_model=ShareOut)
 def update_share(
-    link_id: int, share_id: int, body: ShareUpdate, db: DbSession, user: CurrentUser
+    link_id: DbId, share_id: DbId, body: ShareUpdate, db: DbSession, user: CurrentUser
 ) -> ShareOut:
     share = share_service.update_share(db, user, link_id, share_id, body.permission)
     return ShareOut.model_validate(share)
 
 
 @router.delete("/{link_id}/shares/{share_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_share(link_id: int, share_id: int, db: DbSession, user: CurrentUser) -> None:
+def delete_share(link_id: DbId, share_id: DbId, db: DbSession, user: CurrentUser) -> None:
     share_service.delete_share(db, user, link_id, share_id)

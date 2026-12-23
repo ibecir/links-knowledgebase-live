@@ -28,14 +28,14 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app.database import engine, get_db  # noqa: E402
-from app.main import app  # noqa: E402
+from app.main import api, app  # noqa: E402
 from tests.helpers import auth_header  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
 def migrated_database() -> None:
     config = Config(str(BACKEND_DIR / "alembic.ini"))
-    config.set_main_option("sqlalchemy.url", _settings.test_database_url)
+    config.set_main_option("sqlalchemy.url", _settings.test_database_url.replace("%", "%%"))
     command.upgrade(config, "head")
 
 
@@ -56,12 +56,12 @@ def db_session():
 
 @pytest.fixture
 def client(db_session):
-    app.dependency_overrides[get_db] = lambda: db_session
+    api.dependency_overrides[get_db] = lambda: db_session
     try:
         with TestClient(app) as test_client:
             yield test_client
     finally:
-        app.dependency_overrides.clear()
+        api.dependency_overrides.clear()
 
 
 @pytest.fixture
