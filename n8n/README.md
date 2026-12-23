@@ -8,7 +8,7 @@ Six workflows: five find broken links ([what each one does, and what counts as b
 | `scan-database-links.json` | LM · Scan database links | By hand, or by the daily email | Link Manager DB |
 | `fill-missing-titles.json` | LM · Fill in missing titles | Daily at 07:00 | Link Manager DB |
 | `daily-broken-links-email.json` | LM · Daily broken links email | Daily at 08:00 | Link Manager DB, Gmail |
-| `google-sheet-report.json` | LM · Google Sheet report | A form | Google Sheets |
+| `google-sheet-report.json` | LM · Google Sheet report | A form, or `/sheet-report` in Claude Code | Google Sheets |
 | `share-notification.json` | LM · Share notification | Called by the backend after a share | Link Manager webhook, Gmail |
 
 Built for n8n 3.7 in Docker. The commands use the container name `n8n-n8n-1`; run them from the repo root.
@@ -49,6 +49,19 @@ N8N_SHARE_WEBHOOK_URL=http://localhost:5678/webhook/link-manager-share
 N8N_WEBHOOK_SECRET=<the value of the Header Auth credential>
 ```
 Leave the URL empty to send no emails. The email's "Open in Link Manager" button signs the recipient in and uses `FRONTEND_ORIGIN`; while that is `localhost`, it only works on this computer.
+
+### Google Sheet report from Claude Code
+`/sheet-report <sheet url> [tab name]` runs *LM · Google Sheet report* through n8n's own MCP server and reports the result.
+
+1. In n8n, publish *LM · Google Sheet report*. MCP access is already on in the workflow file.
+2. In **Settings → Instance-level MCP**, choose **Connect** and open the **API key** tab. Copy the token now; n8n does not show it again.
+3. Add it to `.claude/settings.local.json` in the repo root, next to what is already there. Never commit this file or put the token in `.mcp.json`:
+   ```json
+   { "env": { "N8N_MCP_TOKEN": "<your token>" } }
+   ```
+4. Restart Claude Code and approve the `n8n-mcp` server when it asks. `/mcp` shows whether it is connected.
+
+The token gives access to everything your n8n user can do through MCP. If it leaks, rotate it on the same page.
 
 ## Sending to real users
 In *LM · Daily broken links email* and *LM · Share notification*, the **Settings** node decides who gets the emails:

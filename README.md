@@ -70,6 +70,8 @@ Restart Claude Code afterwards, and approve the `context7` server when it asks.
 ### 6. Link checks and share emails with n8n (optional)
 n8n workflows find broken links, email their owners, check links in a Google Sheet, and email people when a link is shared with them. See [`n8n/README.md`](n8n/README.md).
 
+In Claude Code, `/sheet-report <sheet url> [tab name]` checks the links in a Google Sheet. It needs an n8n access token in `.claude/settings.local.json`; [how to set it up](n8n/README.md#google-sheet-report-from-claude-code).
+
 ## Configuration
 | File | Variable | Default | Purpose |
 |------|----------|---------|---------|
