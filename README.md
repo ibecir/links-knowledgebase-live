@@ -90,6 +90,8 @@ Treat the token like a password: it gives full access to that user's links. It w
 
 **Deploying it later:** the MCP server is deployed with the backend. It needs HTTPS and `MCP_PUBLIC_HOST` set to the public hostname; other hosts are refused with `421`. Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`. It keeps nothing between requests, so `--workers` can be any number. Decide first who may reach it: login needs only an email, so anyone who knows a user's email can get a token for them.
 
+In Claude Code, `/add-link <title> <url>` saves a link, for example `/add-link AI Driven SE https://context7.com/python/cpython`.
+
 ## Configuration
 | File | Variable | Default | Purpose |
 |------|----------|---------|---------|

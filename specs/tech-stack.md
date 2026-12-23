@@ -215,13 +215,15 @@ MCP servers that help build and check the app. They are not part of the app and 
 └── SKILL.md             # Checks code against the current library docs
 .claude/skills/sheet-report/
 └── SKILL.md             # Runs the Google Sheet report in n8n
+.claude/skills/add-link/
+└── SKILL.md             # Saves a link through our own MCP server
 ```
 
 | Server | Use |
 |--------|-----|
 | Context7 (hosted, `mcp.context7.com`) | Current library docs: before writing code that uses a library, and in `/docs-check` after every new feature |
 | Playwright (`@playwright/mcp`, pinned version) | `/ui-check`: uses the app in headless Chrome after every new feature |
-| Link Manager (`link-manager`, our own server at `localhost:8000/mcp`) | Create, read, update and delete links from Claude Code. Needs the backend running |
+| Link Manager (`link-manager`, our own server at `localhost:8000/mcp`) | Create, read, update and delete links from Claude Code, and `/add-link`. Needs the backend running |
 | n8n (`n8n-mcp`, the local instance at `localhost:5678`) | `/sheet-report`: runs `LM · Google Sheet report` on a sheet |
 
 ### Rules
@@ -233,6 +235,7 @@ MCP servers that help build and check the app. They are not part of the app and 
 - Screenshots go to `.playwright-mcp/`, which is not committed.
 - No secrets in `.mcp.json`. It names `CONTEXT7_API_KEY`, `N8N_MCP_TOKEN` and `LINK_MANAGER_TOKEN`; the values are in `.claude/settings.local.json`, which is not committed.
 - `/sheet-report` runs only when the user types it, because it writes to a sheet. It uses only the local `n8n-mcp` server, never another n8n connected to the Claude account.
+- `/add-link` runs only when the user types it, because it saves a link.
 - Only workflows meant to be started by Claude have MCP access switched on in n8n (`availableInMCP`).
 
 ---
