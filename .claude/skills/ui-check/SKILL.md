@@ -55,6 +55,7 @@ For each one, take a screenshot **and look at it**, and run this with `browser_e
 - [ ] No horizontal scroll, and nothing outside the screen.
 - [ ] Buttons, fields, navigation and tabs are at least 40px high.
 - [ ] Nothing overlaps or is cut off. Long text wraps, or is shortened with "…" where that is intended (the email in the header).
+- [ ] A list longer than the screen ends with a gap below its last card. Scroll down to see it: full-page screenshots can repeat the top of the page instead of showing the bottom.
 - [ ] Modals fit the screen, or scroll inside so that every button can be reached.
 
 ## 4. Health

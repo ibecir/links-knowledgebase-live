@@ -73,7 +73,7 @@ Spec: `specs/2026-12-22-share-notifications/`. Starts after Phase 8 is merged; u
 
 ## Development tools
 
-### Phase 10 — UI checks with Playwright MCP
+### Phase 10 — UI checks with Playwright MCP ✅
 Spec: `specs/2026-12-23-playwright-mcp/`. A development tool; the app itself does not change.
 - **Server:** Playwright MCP in the project's `.mcp.json`, so Claude can use the app in a real browser.
 - **`/ui-check` skill:** runs a second copy of the app on its own database, then checks that existing features still work and that every screen fits phones, tablets and desktops.
