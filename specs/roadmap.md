@@ -71,13 +71,26 @@ Spec: `specs/2026-12-22-share-notifications/`. Starts after Phase 8 is merged; u
 - Tests: the right recipients, no call for refused or changed shares, and sharing still works when n8n is off.
 - **Done when:** sharing a link with a person or a team from the UI emails each recipient that link, sharing works the same with n8n stopped, and `pytest` passes.
 
+## Development tools
+
+### Phase 10 — UI checks with Playwright MCP
+Spec: `specs/2026-12-23-playwright-mcp/`. A development tool; the app itself does not change.
+- **Server:** Playwright MCP in the project's `.mcp.json`, so Claude can use the app in a real browser.
+- **`/ui-check` skill:** runs a second copy of the app on its own database, then checks that existing features still work and that every screen fits phones, tablets and desktops.
+- **Workflow:** the check runs after every new feature, and a phase is not done until it passes.
+- **First check** of the app as it is now.
+- **Done when:** `/ui-check` passes on the current app, and leaves your data and running apps untouched.
+
+### Phase 11 — Library docs with Context7 MCP
+- Context7 MCP in `.mcp.json`, so code is written against the current docs of the libraries we use. Adds a rule on when to use it to `CLAUDE.md`.
+
 ## Future (high level)
 
-### Phase 10 — RAG ingestion
+### Phase 12 — RAG ingestion
 - On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
 
-### Phase 11 — Ask your links
+### Phase 13 — Ask your links
 - Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
-### Phase 12 — MCP tool
+### Phase 14 — MCP tool
 - MCP server exposing tools such as `add_link`, `list_links` and `ask_knowledge_base`, authenticated per user (JWT), reusing the existing services.

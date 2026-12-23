@@ -28,4 +28,5 @@ See `tech-stack.md` for the details.
    - `plan.md`: numbered task groups
    - `validation.md`: checks that must pass before merging
 3. Implement **only** the current phase. Anything out of scope goes to a later phase.
-4. When every check in `validation.md` passes, mark the phase done in `specs/roadmap.md`.
+4. After implementing a feature that can affect the app, run the `/ui-check` skill (Playwright MCP). It checks that nothing broke and that the app works on phones. A phase is not done until it passes.
+5. When every check in `validation.md` passes, mark the phase done in `specs/roadmap.md`.

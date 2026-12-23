@@ -182,6 +182,29 @@ n8n/
 
 ---
 
+## Development tools (MCP)
+MCP servers that help build and check the app. They are not part of the app and add no dependencies to it.
+
+```
+.mcp.json                # Project MCP servers, shared through the repo
+.claude/skills/ui-check/
+├── SKILL.md             # The steps of the check
+└── servers.sh           # Starts and stops the copy of the app it runs on
+```
+
+| Server | Use |
+|--------|-----|
+| Playwright (`@playwright/mcp`, pinned version) | `/ui-check`: uses the app in headless Chrome after every new feature |
+
+### Rules
+- `/ui-check` never touches the real data. It runs a second copy of the app: backend on `8001`, frontend on `5174`, database `linkknoledgebase_uicheck`, created at the start and dropped at the end. Share emails are off.
+- It checks the existing features, the new one, and the layout at 375, 768 and 1280px.
+- A check that did not run in the browser is reported as not run, never as passed.
+- Screenshots go to `.playwright-mcp/`, which is not committed.
+- No secrets in `.mcp.json`.
+
+---
+
 ## Styling — warm Google palette
 Defined once as CSS variables in a global stylesheet.
 
