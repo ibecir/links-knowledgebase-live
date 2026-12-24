@@ -9,6 +9,9 @@ export default function LinkTabs() {
       <NavLink to="/shared" className="tab">
         Shared with me
       </NavLink>
+      <NavLink to="/ask" className="tab">
+        Ask
+      </NavLink>
     </nav>
   )
 }

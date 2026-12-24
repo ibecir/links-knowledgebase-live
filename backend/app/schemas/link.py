@@ -72,3 +72,16 @@ class AccessibleLinkOut(LinkOut):
 
     access: Literal["owner", "edit", "view"]
     owner_email: str
+
+
+class Question(BaseModel):
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500), NoNul
+    ]
+
+
+class AnswerOut(BaseModel):
+    """An answer from the user's own links. [1] in the text is the first source."""
+
+    answer: str
+    sources: list[LinkOut]

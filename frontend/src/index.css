@@ -521,6 +521,24 @@ html:has(.modal[open]) {
   overflow-wrap: anywhere;
 }
 
+/* Ask */
+.ask-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ask-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.sources {
+  margin: 0;
+  padding-left: 24px;
+  overflow-wrap: anywhere;
+}
+
 /* Share modal and teams */
 /* Fields side by side when there is room, stacked on phones. */
 .inline-form {

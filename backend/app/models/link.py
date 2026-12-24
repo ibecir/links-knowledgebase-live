@@ -4,7 +4,9 @@ from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
+from pgvector.sqlalchemy import VECTOR
+from sqlalchemy import Computed, DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -70,3 +72,17 @@ class Link(Base):
     )
 
     user: Mapped[User] = relationship(back_populates="links")
+
+
+class LinkChunk(Base):
+    """A piece of an ingested page. Its user is the link's owner."""
+
+    __tablename__ = "link_chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    link_id: Mapped[int] = mapped_column(ForeignKey("links.id", ondelete="CASCADE"), index=True)
+    content: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(VECTOR(768))  # the size of nomic-embed-text
+    fulltext_tokens: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('english', content)", persisted=True)
+    )

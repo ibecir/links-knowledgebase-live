@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ConfirmModal from './ConfirmModal.jsx'
+import ErrorMessage from './ErrorMessage.jsx'
 import LinkForm from './LinkForm.jsx'
 import Modal from './Modal.jsx'
 import ShareModal from './ShareModal.jsx'
@@ -13,17 +14,31 @@ function sharedVia({ shared_directly: directly, teams }) {
 }
 
 // One of the user's own links, or a link shared with them (it then has an owner_email
-// and a permission). Only owners share and delete.
-export default function LinkCard({ link, onUpdate, onDelete }) {
+// and a permission). Only owners ingest, share and delete.
+export default function LinkCard({ link, onUpdate, onDelete, onIngest }) {
   const isOwner = link.owner_email === undefined
   const canEdit = isOwner || link.permission === 'edit'
   const [modal, setModal] = useState(null) // null | edit | share | delete
+  const [ingesting, setIngesting] = useState(false)
+  const [ingestError, setIngestError] = useState(null)
   const close = () => setModal(null)
   const name = link.title || link.url
 
   async function handleSave(data) {
     await onUpdate(link.id, data)
     close()
+  }
+
+  async function handleIngest() {
+    setIngesting(true)
+    setIngestError(null)
+    try {
+      await onIngest(link.id)
+    } catch (err) {
+      setIngestError(err.message)
+    } finally {
+      setIngesting(false)
+    }
   }
 
   const anchor = (
@@ -59,8 +74,14 @@ export default function LinkCard({ link, onUpdate, onDelete }) {
             {sharedVia(link)} · {canEdit ? 'Can edit' : 'Can view'}
           </p>
         )}
+        <ErrorMessage message={ingestError} />
         {canEdit && (
           <div className="actions">
+            {isOwner && (
+              <button type="button" className="btn btn-secondary" onClick={handleIngest} disabled={ingesting}>
+                {ingesting ? 'Ingesting…' : link.status === 'pending' ? 'Ingest' : 'Re-ingest'}
+              </button>
+            )}
             {isOwner && (
               <button type="button" className="btn btn-secondary" onClick={() => setModal('share')}>
                 Share

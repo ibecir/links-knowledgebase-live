@@ -32,5 +32,13 @@ export function useLinks() {
     [setLinks],
   )
 
-  return { links, loading, error, reload, createLink, updateLink, deleteLink }
+  const ingestLink = useCallback(
+    async (id) => {
+      const link = await api.ingestLink(id)
+      setLinks((current) => current.map((l) => (l.id === id ? link : l)))
+    },
+    [setLinks],
+  )
+
+  return { links, loading, error, reload, createLink, updateLink, deleteLink, ingestLink }
 }

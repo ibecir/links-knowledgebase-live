@@ -2,8 +2,8 @@ from fastapi import APIRouter, status
 
 from app.dependencies import CurrentUser, DbSession
 from app.schemas.common import DbId
-from app.schemas.link import LinkCreate, LinkOut, LinkReplace, LinkUpdate
-from app.services import link_service
+from app.schemas.link import AnswerOut, LinkCreate, LinkOut, LinkReplace, LinkUpdate, Question
+from app.services import link_service, rag_service
 
 router = APIRouter(prefix="/links", tags=["links"])
 
@@ -43,3 +43,16 @@ def update_link(link_id: DbId, body: LinkUpdate, db: DbSession, user: CurrentUse
 @router.delete("/{link_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_link(link_id: DbId, db: DbSession, user: CurrentUser) -> None:
     link_service.delete_link(db, user, link_id)
+
+
+@router.post("/ask")
+def ask(body: Question, db: DbSession, user: CurrentUser) -> AnswerOut:
+    """Answer a question from the content of the user's own ingested links."""
+    answer, links = rag_service.ask(db, user, body.question)
+    return AnswerOut(answer=answer, sources=[LinkOut.model_validate(link) for link in links])
+
+
+@router.post("/{link_id}/ingest")
+def ingest_link(link_id: DbId, db: DbSession, user: CurrentUser) -> LinkOut:
+    """Read the link's page into the knowledge base. `status` becomes `ingested` or `failed`."""
+    return LinkOut.model_validate(rag_service.ingest_link(db, user, link_id))

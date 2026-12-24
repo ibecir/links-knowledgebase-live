@@ -5,8 +5,8 @@ export default function Layout({ children }) {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
   const { pathname } = useLocation()
-  // "Links" covers both of its tabs, / and /shared.
-  const onLinks = pathname === '/' || pathname === '/shared'
+  // "Links" covers all of its tabs.
+  const onLinks = ['/', '/shared', '/ask'].includes(pathname)
 
   return (
     <>
