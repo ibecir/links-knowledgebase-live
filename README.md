@@ -1,6 +1,6 @@
 # Link Manager
 
-Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). They can create teams and share a link with any number of people and teams, as "can view" or "can edit". Later, every saved link will be sent to a RAG service to build a personal knowledge base you can ask questions about. AI assistants can manage a user's links through the app's own MCP server.
+Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). They can create teams and share a link with any number of people and teams, as "can view" or "can edit". In the Questions tab they ask about the content of their own links, and local AI models answer. AI assistants can manage a user's links through the app's own MCP server.
 
 - **Backend:** Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL (`backend/`)
 - **Frontend:** React, Vite, Zustand (`frontend/`)
@@ -16,7 +16,9 @@ Link Manager is a personal place to save the links that matter to you. Each user
 ### 1. Prerequisites
 - **Python 3.13** (3.12+ works)
 - **Node.js 22.22+** with npm
-- **PostgreSQL 16+**, running locally. On macOS: `brew install postgresql@16 && brew services start postgresql@16`.
+- **PostgreSQL 16+**, running locally. On macOS: `brew install postgresql@17 && brew services start postgresql@17`.
+- **pgvector**, the PostgreSQL extension that stores embeddings. On macOS: `brew install pgvector` (for `postgresql@17` and newer; for older versions see [its install guide](https://github.com/pgvector/pgvector#installation)).
+- **[Ollama](https://ollama.com/download)** with the two models, for the Questions tab: `ollama pull nomic-embed-text && ollama pull llama3.2`. Everything else works without it.
 
 ### 2. Databases
 ```bash
@@ -36,7 +38,7 @@ Edit `backend/.env`:
 - `DATABASE_URL` / `TEST_DATABASE_URL`: your Postgres user. With Homebrew this is usually your macOS username with no password, e.g. `postgresql+psycopg://<you>@localhost:5432/linkknoledgebase`.
 - `JWT_SECRET`: a long random string, e.g. the output of `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
-Then create the tables and start the API:
+Then create the tables and start the API. The first migration run also enables pgvector, which needs a Postgres superuser (the default with Homebrew):
 ```bash
 alembic upgrade head
 uvicorn app.main:app --reload      # API docs at http://localhost:8000/docs
@@ -52,6 +54,8 @@ cp .env.example .env               # VITE_API_BASE_URL=http://localhost:8000/api
 npm run dev
 ```
 Open http://localhost:5173, enter any email to sign in, and start adding links.
+
+**Questions:** when you save a link in the app, its page is read and the link turns `ingested`; then you can ask about it in the **Questions** tab. Links that are still `pending` (saved before this feature, or by an AI assistant) or `failed` have an **Ingest** button; **Re-ingest** reads the page again after it changed. Only your own links are searched. Pages behind a login, pages built with JavaScript, and PDFs cannot be read. The models are small, so check the sources under the answer.
 
 ### 5. Checks
 ```bash
@@ -109,6 +113,8 @@ In Claude Code, `/add-link <title> <url>` saves a link, for example `/add-link A
 If you run the frontend on another port or host, set `FRONTEND_ORIGIN` to match and restart the backend.
 
 ## Troubleshooting
+- **`extension "vector" is not available`:** install pgvector for the PostgreSQL version that is running (`psql -c "select version()"`).
+- **"The local AI models are not available":** start Ollama, and check that `ollama list` shows `nomic-embed-text:latest` and `llama3.2:latest`. If Ollama is not on this machine, set `OLLAMA_HOST` in the environment of the backend.
 - **`role "postgres" does not exist` / connection refused:** fix the user in `DATABASE_URL` (see step 3) and make sure Postgres is running (`pg_isready`).
 - **The frontend says "Cannot reach the server":** the backend is not running, or `VITE_API_BASE_URL` points to the wrong place. Restart `npm run dev` after changing `.env`.
 - **Requests fail with a CORS error in the browser console:** `FRONTEND_ORIGIN` does not match the URL the frontend runs on.

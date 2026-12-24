@@ -3,7 +3,7 @@ from fastapi import APIRouter, status
 from app.dependencies import CurrentUser, DbSession
 from app.schemas.common import DbId
 from app.schemas.link import LinkCreate, LinkOut, LinkReplace, LinkUpdate
-from app.services import link_service
+from app.services import link_service, rag_service
 
 router = APIRouter(prefix="/links", tags=["links"])
 
@@ -43,3 +43,9 @@ def update_link(link_id: DbId, body: LinkUpdate, db: DbSession, user: CurrentUse
 @router.delete("/{link_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_link(link_id: DbId, db: DbSession, user: CurrentUser) -> None:
     link_service.delete_link(db, user, link_id)
+
+
+@router.post("/{link_id}/ingest")
+def ingest_link(link_id: DbId, db: DbSession, user: CurrentUser) -> LinkOut:
+    """Read the link's page so questions can use it. `status` says whether it worked."""
+    return LinkOut.model_validate(rag_service.ingest_link(db, user, link_id))

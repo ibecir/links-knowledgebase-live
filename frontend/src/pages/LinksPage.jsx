@@ -8,7 +8,7 @@ import Spinner from '../components/Spinner.jsx'
 import { useLinks } from '../hooks/useLinks.js'
 
 export default function LinksPage() {
-  const { links, loading, error, reload, createLink, updateLink, deleteLink } = useLinks()
+  const { links, loading, error, reload, createLink, updateLink, deleteLink, ingestLink } = useLinks()
   const [adding, setAdding] = useState(false)
 
   async function handleCreate(data) {
@@ -47,7 +47,7 @@ export default function LinksPage() {
         <ul className="link-list">
           {links.map((link) => (
             <li key={link.id}>
-              <LinkCard link={link} onUpdate={updateLink} onDelete={deleteLink} />
+              <LinkCard link={link} onUpdate={updateLink} onDelete={deleteLink} onIngest={ingestLink} />
             </li>
           ))}
         </ul>

@@ -108,7 +108,7 @@ Spec: `specs/2026-12-23-links-mcp/`. Runs locally for now, and is built so that 
 
 ## Knowledge base
 
-### Phases 14–15 — Questions
+### Phases 14–15 — Questions ✅
 Spec: `specs/2026-12-24-questions/`. Delivered together as one phase. The RAG runs inside the backend with local Ollama models, instead of the external RAG API planned before.
 - **Data:** `link_embeddings` table (pgvector) + migration.
 - **Ingestion:** read a link's page, strip the HTML, split it into chunks of 1000 characters with 100 overlap, and store their embeddings. Starts when a link is saved in the app, and from a button on the user's own link cards.

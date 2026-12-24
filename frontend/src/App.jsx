@@ -4,6 +4,7 @@ import { useAuthStore } from './context/authStore.js'
 import EmailLinkPage from './pages/EmailLinkPage.jsx'
 import LinksPage from './pages/LinksPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import QuestionsPage from './pages/QuestionsPage.jsx'
 import SharedLinksPage from './pages/SharedLinksPage.jsx'
 import TeamsPage from './pages/TeamsPage.jsx'
 
@@ -28,6 +29,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/" element={<LinksPage />} />
           <Route path="/shared" element={<SharedLinksPage />} />
+          <Route path="/questions" element={<QuestionsPage />} />
           <Route path="/teams" element={<TeamsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -67,6 +67,10 @@ export const createLink = (data) => request('/links', { method: 'POST', body: da
 export const updateLink = (id, data) => request(`/links/${id}`, { method: 'PATCH', body: data })
 export const deleteLink = (id) => request(`/links/${id}`, { method: 'DELETE' })
 
+// Questions about the user's own links
+export const ingestLink = (id) => request(`/links/${id}/ingest`, { method: 'POST' })
+export const askQuestion = (question) => request('/questions', { method: 'POST', body: { question } })
+
 // Sharing
 export const getSharedLinks = () => request('/links/shared')
 export const getShares = (linkId) => request(`/links/${linkId}/shares`)
