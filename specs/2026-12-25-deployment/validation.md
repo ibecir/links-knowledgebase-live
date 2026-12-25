@@ -38,3 +38,6 @@ Checks 1–5 must pass before the branch is merged. Check 6 needs the merged cod
 - **Database copy:** tested against a second, temporary PostgreSQL 17 server with a password containing special characters. Also refused: the local server, a wrong password, text that is not a URL, and `linkknoledgebase` itself as the connection. Not tested against DigitalOcean.
 - **Terraform:** `fmt` and `validate` pass. `plan` and `apply` need the user's Render account.
 - **`/docs-check`:** no defects. Applied one patch update, FastAPI 0.168.5.
+- **`/ui-check`:** existing features and the layout at 375, 768 and 1280px pass, on the temporary copy of the app. The `503` message shows in the Questions tab and, after clicking Ingest, on the link card. **Not run:** a successful ingest and answer, because of the next point.
+- **Real models, not passed yet:** both free embedding models on OpenRouter failed on every try (NVIDIA: "DEGRADED function cannot be invoked"), so nothing could be ingested. `nemotron-3.5-lightning:free` answers and refused a question its context did not cover. It replaced Nemotron 3 Ultra, which returned `404`. Gemma was rate-limited (`429`).
+- **Copy script** changed to read both connection strings from `backend/.env`, and tested again with made-up credentials.
