@@ -19,13 +19,6 @@ dist/
 .env.*
 !.env.example
 
-# ---------- Terraform (the state holds secrets) ----------
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-*.tfplan
-
 # ---------- OS / editor ----------
 .DS_Store
 Thumbs.db

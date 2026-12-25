@@ -1,3 +1,0 @@
-# Copy to terraform.tfvars, which is gitignored. Never commit it.
-database_url       = "postgresql://USER:PASSWORD@HOST:25060/DATABASE?sslmode=require"
-openrouter_api_key = "sk-or-..."
