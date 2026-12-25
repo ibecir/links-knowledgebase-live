@@ -45,7 +45,9 @@ List the libraries and APIs the code in scope really uses. For each one:
 | PyJWT | `/jpadilla/pyjwt` |
 | MCP Python SDK | `/modelcontextprotocol/python-sdk` |
 | HTTPX2 | `/pydantic/httpx2` |
-| Ollama Python | `/ollama/ollama-python` |
+| Ollama | `/ollama/ollama` |
+| OpenRouter | `/websites/openrouter_ai` |
+| Render | `/websites/render` |
 | pgvector / pgvector-python | `/pgvector/pgvector` / `/pgvector/pgvector-python` |
 | Beautiful Soup | `/websites/crummy_software_beautifulsoup_bs4_doc` |
 | pytest | `/pytest-dev/pytest` |

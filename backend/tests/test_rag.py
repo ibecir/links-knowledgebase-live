@@ -1,9 +1,8 @@
-import httpx
 import httpx2
-import ollama
 import pytest
 from sqlalchemy import select, text
 
+from app.config import get_settings
 from app.models import Link, LinkEmbedding
 from app.services import rag_service
 from app.services.rag_service import PageError, chunk_text, fetch_text, html_to_text
@@ -43,35 +42,48 @@ def web(monkeypatch):
     return pages
 
 
-class FakeOllama:
-    """Embeds a text by the topics it mentions, and records what the chat model is asked."""
+class FakeAI:
+    """An OpenAI-style API. Embeds a text by the topics it mentions, and records what the chat
+    model is asked. `replies` replaces the reply for a path: a response, or an exception."""
 
     topics = [("bread", "dough", "baking"), ("space", "mars", "planet")]
 
     def __init__(self):
-        self.error = None
+        self.replies = {}
         self.prompts = []
+        self.headers = {}
+        self.extra = []  # added to every vector
 
-    def embed(self, model, input):
-        if self.error:
-            raise self.error
-        return ollama.EmbedResponse(embeddings=[self.vector(item.lower()) for item in input])
+    def post(self, url, json, headers, timeout):
+        path = url.removeprefix(get_settings().ai_base_url)
+        self.headers = headers
+        reply = self.replies.get(path) or httpx2.Response(200, json=self.answer(path, json))
+        if isinstance(reply, Exception):
+            raise reply
+        reply.request = httpx2.Request("POST", url)
+        return reply
+
+    def answer(self, path, body):
+        return self.embed(body) if path == "/embeddings" else self.chat(body)
+
+    def embed(self, body):
+        vectors = [self.vector(item.lower()) + self.extra for item in body["input"]]
+        items = [{"index": i, "embedding": vector} for i, vector in enumerate(vectors)]
+        return {"data": items[::-1]}  # the order is given by the index
 
     def vector(self, item):
         found = [float(any(word in item for word in topic)) for topic in self.topics]
         return found + [0.1] + [0.0] * (768 - len(found) - 1)
 
-    def chat(self, model, messages, options):
-        if self.error:
-            raise self.error
-        self.prompts.append(messages[-1]["content"])
-        return ollama.ChatResponse(message=ollama.Message(role="assistant", content=" Answer. "))
+    def chat(self, body):
+        self.prompts.append(body["messages"][-1]["content"])
+        return {"choices": [{"message": {"role": "assistant", "content": " Answer. "}}]}
 
 
 @pytest.fixture
 def models(monkeypatch):
-    fake = FakeOllama()
-    monkeypatch.setattr(rag_service, "ollama_client", fake)
+    fake = FakeAI()
+    monkeypatch.setattr(httpx2, "post", fake.post)
     return fake
 
 
@@ -300,29 +312,56 @@ def test_asking_needs_a_token(client):
     assert_error(client.post("/api/questions", json={"question": "dough"}), 401)
 
 
+ERROR = {"error": {"code": 429, "message": "Rate limit exceeded"}}
+
+
 @pytest.mark.parametrize(
-    "error",
-    [ConnectionError("off"), ollama.ResponseError("model not found", 404), httpx.ReadTimeout("slow")],
-    ids=["not-running", "no-model", "timeout"],
+    "reply",
+    [
+        httpx2.ConnectError("off"),
+        httpx2.ReadTimeout("slow"),
+        httpx2.Response(404, json={"error": "model not found"}),
+        httpx2.Response(429, json=ERROR),
+        httpx2.Response(200, json=ERROR),
+        httpx2.Response(200, text="<html>"),
+        httpx2.Response(200, json={"data": []}),
+        httpx2.Response(200, json={"data": [{"index": 0, "embedding": [0.1] * 767}]}),
+    ],
+    ids=["off", "timeout", "no-model", "limit", "error-in-200", "not-json", "no-vectors", "short"],
 )
-def test_ollama_not_available(client, alice, web, models, db_session, error):
+def test_ai_not_available(client, alice, web, models, db_session, reply):
     link = add(client, alice, BREAD)
-    models.error = error
+    models.replies["/embeddings"] = reply
     for response in (
         client.post("/api/questions", json={"question": "dough"}, headers=alice),
         client.post(f"/api/links/{link['id']}/ingest", headers=alice),
     ):
         assert_error(response, 503)
-        assert "Ollama" in response.json()["detail"]
+        assert "AI models" in response.json()["detail"]
     assert db_session.get(Link, link["id"]).status == "failed"
     assert stored(db_session, link)  # the earlier content is still there
 
 
-def test_chat_model_not_available(client, alice, web, models, monkeypatch):
+@pytest.mark.parametrize(
+    "reply",
+    [
+        httpx2.Response(404, json={"error": "model not found"}),
+        httpx2.Response(200, json={"choices": []}),
+        httpx2.Response(
+            200, json={"choices": [{"message": {"content": "Half an"}, **ERROR}]}
+        ),
+    ],
+    ids=["no-model", "no-answer", "stopped-halfway"],
+)
+def test_chat_model_not_available(client, alice, web, models, reply):
     add(client, alice, BREAD)
-
-    def fail(**kwargs):
-        raise ollama.ResponseError("model not found", 404)
-
-    monkeypatch.setattr(models, "chat", fail)
+    models.replies["/chat/completions"] = reply
     assert_error(client.post("/api/questions", json={"question": "dough"}, headers=alice), 503)
+
+
+def test_longer_vectors_are_cut_and_the_key_is_sent(client, alice, web, models, monkeypatch):
+    monkeypatch.setattr(get_settings(), "ai_api_key", "secret")
+    models.extra = [0.5] * 1280  # 2048 numbers in total
+    add(client, alice, BREAD)
+    assert source_urls(ask(client, alice, "dough")) == [BREAD]
+    assert models.headers == {"Authorization": "Bearer secret"}

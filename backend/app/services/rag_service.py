@@ -1,29 +1,28 @@
 """Simple hybrid RAG over the user's own links, after https://github.com/ibecir/simple-rag.
 
 Ingest: page -> text -> chunks -> embeddings, stored in link_embeddings.
-Ask: question -> the best chunks, by meaning and by words -> an answer from a local model.
+Ask: question -> the best chunks, by meaning and by words -> an answer from a chat model.
+
+The models are reached through the OpenAI-style API, which both Ollama and OpenRouter offer.
 """
 
 import ipaddress
 import logging
 import socket
 
-import httpx
 import httpx2
-import ollama
 from bs4 import BeautifulSoup
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import Link, LinkEmbedding, LinkStatus, User
 from app.services import link_service
 
 logger = logging.getLogger(__name__)
 
-EMBED_MODEL = "nomic-embed-text:latest"
-CHAT_MODEL = "llama3.2:latest"
-# Reads OLLAMA_HOST; the default is localhost. The timeout leaves room for loading a model.
-ollama_client = ollama.Client(timeout=120)
+AI_TIMEOUT_SECONDS = 120  # leaves room for Ollama to load a model
+EMBEDDING_SIZE = 768  # of the column link_embeddings.embedding
 
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 100
@@ -46,8 +45,27 @@ class PageError(Exception):
     """The page cannot be read, or has no text."""
 
 
-class OllamaError(Exception):
-    """Ollama is not running, is too slow, or does not have the model."""
+class AIError(Exception):
+    """The AI service is down, too slow, over its limit, or does not have the model."""
+
+
+def _ask_ai(path: str, body: dict) -> dict:
+    settings = get_settings()
+    headers = {"Authorization": f"Bearer {settings.ai_api_key}"} if settings.ai_api_key else {}
+    try:
+        response = httpx2.post(
+            f"{settings.ai_base_url.rstrip('/')}{path}",
+            json=body,
+            headers=headers,
+            timeout=AI_TIMEOUT_SECONDS,
+        )
+        result = response.raise_for_status().json()
+    except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as exc:
+        raise AIError(f"{type(exc).__name__}: {exc}") from exc
+    # OpenRouter can also report an error in a 200 response.
+    if not isinstance(result, dict) or result.get("error"):
+        raise AIError(f"error in the response: {result}")
+    return result
 
 
 # --- Ingest ---
@@ -112,11 +130,17 @@ def chunk_text(text: str) -> list[str]:
 
 
 def embed(texts: list[str]) -> list[list[float]]:
+    result = _ask_ai("/embeddings", {"model": get_settings().ai_embed_model, "input": texts})
     try:
-        response = ollama_client.embed(model=EMBED_MODEL, input=texts)
-    except (ConnectionError, ollama.ResponseError, httpx.HTTPError) as exc:
-        raise OllamaError(str(exc)) from exc
-    return [list(vector) for vector in response.embeddings]
+        items = sorted(result["data"], key=lambda item: item["index"])
+        # A longer vector is cut to the column's size. Only right for models that support it,
+        # such as Nemotron Embed. Cosine distance does not need the rest to be normalized.
+        vectors = [item["embedding"][:EMBEDDING_SIZE] for item in items]
+    except (KeyError, TypeError) as exc:
+        raise AIError("unexpected embeddings response") from exc
+    if len(vectors) != len(texts) or any(len(vector) != EMBEDDING_SIZE for vector in vectors):
+        raise AIError(f"expected {len(texts)} vectors with {EMBEDDING_SIZE} numbers")
+    return vectors
 
 
 def ingest_link(db: Session, user: User, link_id: int) -> Link:
@@ -134,7 +158,7 @@ def ingest_link(db: Session, user: User, link_id: int) -> Link:
         if not chunks:
             raise PageError("no text on the page")
         vectors = embed(chunks)
-    except (PageError, OllamaError) as exc:
+    except (PageError, AIError) as exc:
         logger.warning("Link %s was not ingested: %s", link_id, exc)
         error = exc
 
@@ -151,7 +175,7 @@ def ingest_link(db: Session, user: User, link_id: int) -> Link:
             )
         link.status = LinkStatus.FAILED if error else LinkStatus.INGESTED
     db.commit()
-    if isinstance(error, OllamaError):
+    if isinstance(error, AIError):
         raise error  # not the page's fault, so the user has to know
     db.refresh(link)  # updated_at is set by the database
     return link
@@ -189,16 +213,23 @@ def answer_question(db: Session, user: User, question: str) -> tuple[str, list[L
         return NO_CONTENT_ANSWER, []
 
     context = "\n\n".join(f"From {link.title or link.url}:\n{text}" for link, text in results)
-    try:
-        response = ollama_client.chat(
-            model=CHAT_MODEL,
-            messages=[
+    result = _ask_ai(
+        "/chat/completions",
+        {
+            "model": get_settings().ai_chat_model,
+            "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": f"Context:\n{context}\n\nQuestion:\n{question}"},
             ],
-            options={"temperature": 0},
-        )
-    except (ConnectionError, ollama.ResponseError, httpx.HTTPError) as exc:
-        raise OllamaError(str(exc)) from exc
+            "temperature": 0,
+        },
+    )
+    try:
+        choice = result["choices"][0]
+        answer = choice["message"]["content"] or ""
+    except (KeyError, IndexError, TypeError) as exc:
+        raise AIError("unexpected chat response") from exc
+    if choice.get("error"):  # the model stopped halfway
+        raise AIError(f"error in the answer: {choice['error']}")
     sources = list({link.id: link for link, _ in results}.values())
-    return (response.message.content or "").strip(), sources
+    return answer.strip(), sources
