@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 10080  # 7 days
     frontend_origin: str = "http://localhost:5173"
+    # The key for the AI models; without it, ingesting and questions answer 503.
+    openrouter_api_key: str = ""
     # Emails about shared links; without a URL none are sent.
     n8n_share_webhook_url: str = ""
     n8n_webhook_secret: str = ""

@@ -14,7 +14,7 @@ class LinkEmbedding(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     link_id: Mapped[int] = mapped_column(ForeignKey("links.id", ondelete="CASCADE"), index=True)
     content: Mapped[str] = mapped_column(Text)
-    embedding: Mapped[list[float]] = mapped_column(VECTOR(768))  # what nomic-embed-text returns
+    embedding: Mapped[list[float]] = mapped_column(VECTOR(2048))  # what EMBED_MODEL returns
     fulltext_tokens: Mapped[str] = mapped_column(
         TSVECTOR, Computed("to_tsvector('english', content)", persisted=True)
     )
