@@ -1,7 +1,7 @@
 # Mission — Link Manager
 
 ## Mission
-Link Manager is a personal place to collect links that matter to you, and to share them with the people and teams you choose. Today it is a simple, fast tool for saving, organizing and sharing links. Tomorrow every saved link becomes part of **your own AI-queryable knowledge base**: you ask a question and get an answer grounded in the content you collected.
+Link Manager is a personal place to collect links that matter to you, and to share them with the people and teams you choose. It is a simple, fast tool for saving, organizing and sharing links, and your saved links form **your own AI-queryable knowledge base**: you ask a question and get an answer grounded in the content you collected.
 
 ## Who it is for
 People (students, researchers, developers) who save lots of articles, docs and references and later struggle to find or recall what was in them.
@@ -9,7 +9,7 @@ People (students, researchers, developers) who save lots of articles, docs and r
 ## Users & identity
 - A user is identified **only by their email address**, which acts as the username. There is **no password and no OAuth**.
 - Signing in = entering an email. The backend creates the user if it does not exist and returns a **JWT** used for stateless sessions.
-- All data (links now, knowledge-base data later) is **owned by a user**. A user sees their own links plus the links shared with them; nobody else's. Only the owner can delete or share a link.
+- All data (links and their ingested content) is **owned by a user**. A user sees their own links plus the links shared with them; nobody else's. Only the owner can delete or share a link.
 - **Accepted trade-off:** without a password, identity is trust-based (anyone who knows an email can sign in as it). This is intentional for the scope of this project and must not be "fixed" by adding password auth or OAuth.
 
 ## Core capability (MVP)
@@ -29,16 +29,16 @@ Basic CRUD for links:
 - Shared links are shown separately from the user's own links.
 
 ## Link status lifecycle
-| Status       | Meaning                                             | Used in |
-|--------------|-----------------------------------------------------|---------|
-| `pending`    | **Default.** Saved, not yet sent to the RAG service | MVP     |
-| `processing` | Sent to the RAG service, ingestion in progress      | Future  |
-| `ingested`   | Content is in the user's knowledge base             | Future  |
-| `failed`     | Ingestion failed (can be retried)                   | Future  |
+| Status       | Meaning                                             |
+|--------------|-----------------------------------------------------|
+| `pending`    | **Default.** Saved, content not read yet, or the URL changed since |
+| `processing` | The page is being read                              |
+| `ingested`   | Content is in the user's knowledge base             |
+| `failed`     | The page could not be read (can be retried)         |
 
 This status is only about RAG ingestion. Whether the link still works is its **health**, below.
 
-Flow: `pending → processing → ingested | failed` (`failed → processing` on retry). In the MVP every link stays `pending`; users do not set status manually.
+Flow: `pending → processing → ingested | failed`. The owner can ingest a link again at any time. Users do not set status manually.
 
 ## Link health
 Links stop working over time. An automation checks every saved link once a day and records its health:
@@ -52,15 +52,18 @@ Links stop working over time. An automation checks every saved link once a day a
 
 A user with broken links gets **one email a day** listing their own. Links shared with them are reported to the link's owner only.
 
+## Questions
+A user asks a question in the **Questions** tab and gets an answer based on the content of their saved links, with the links it used.
+- Only the user's **own** links are searched. Links shared with them, or owned by anyone else, never are.
+- A link's content is read when it is saved in the app, and again when the owner asks for it.
+- Everything runs on the local machine: the pages' content and the questions are not sent to an outside AI service.
+- Pages that need a login or JavaScript cannot be read.
+
 ## AI assistants (MCP)
 The Link Manager has its own MCP server, so AI assistants can create, read, update and delete links on a user's behalf. It has one tool for each. An assistant signs in with the user's token and can do exactly what that user can do in the app, no more. It runs locally for now and will be deployed later for others to connect to.
 
 ## Future vision
-1. **RAG ingestion** — each link is passed to a RAG service via an API call, which fetches its content and builds a per-user knowledge base.
-2. **Ask your links** — users ask questions and receive answers grounded in (and citing) their saved links.
-3. **Public MCP server** — the MCP server is deployed so others can connect, and can also query the knowledge base.
-
-The MVP must leave room for these (status field, service layer, per-user ownership) without building any of them early.
+- **Public MCP server** — the MCP server is deployed so others can connect, and can also query the knowledge base.
 
 ## Principles
 - **Simple over clever.** Build the smallest thing that works; no speculative abstractions.

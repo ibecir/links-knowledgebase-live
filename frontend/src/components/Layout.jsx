@@ -18,6 +18,9 @@ export default function Layout({ children }) {
               <Link to="/" className={`nav-link${onLinks ? ' active' : ''}`} aria-current={onLinks ? 'page' : undefined}>
                 Links
               </Link>
+              <NavLink to="/questions" className="nav-link">
+                Questions
+              </NavLink>
               <NavLink to="/teams" className="nav-link">
                 Teams
               </NavLink>

@@ -10,7 +10,7 @@ from starlette.routing import Route
 from app.config import get_settings
 from app.errors import SERVICE_ERRORS
 from app.mcp_server import mcp_app, mcp_session_manager
-from app.routers import auth, health, links, shares, teams
+from app.routers import auth, health, links, questions, shares, teams
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +49,7 @@ api.include_router(auth.router, prefix="/api")
 api.include_router(shares.router, prefix="/api")
 api.include_router(links.router, prefix="/api")
 api.include_router(teams.router, prefix="/api")
+api.include_router(questions.router, prefix="/api")
 
 # A route for exactly /mcp. Mounted at "/", the MCP app would also answer every unknown
 # path; mounted at "/mcp", it would redirect to "/mcp/".

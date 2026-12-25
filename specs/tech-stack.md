@@ -10,6 +10,7 @@
 | Validation| Pydantic v2, pydantic-settings (config)                               |
 | Auth      | Email-only login, stateless JWT (PyJWT, HS256)                         |
 | MCP server| Official MCP Python SDK (`mcp` 2.x), streamable HTTP, inside the backend |
+| RAG       | pgvector in the same PostgreSQL, local Ollama models `nomic-embed-text:latest` (embeddings) and `llama3.2:latest` (answers), BeautifulSoup |
 | Tests     | pytest + FastAPI `TestClient` (httpx2), separate Postgres test database |
 | Frontend  | React + Vite (JavaScript/JSX), React Router (`react-router` package), oxlint |
 | State     | Zustand (user/auth state)                                              |
@@ -31,10 +32,10 @@ backend/
 │   ├── config.py        # Settings (pydantic-settings, reads .env)
 │   ├── dependencies.py  # Shared FastAPI dependencies (get_current_user)
 │   ├── database.py      # SQLAlchemy engine, SessionLocal, Base, get_db dependency
-│   ├── models/          # SQLAlchemy models (user.py, link.py, team.py, link_share.py)
+│   ├── models/          # SQLAlchemy models (user.py, link.py, link_embedding.py, team.py, link_share.py)
 │   ├── schemas/         # Pydantic request/response schemas
-│   ├── routers/         # Thin HTTP layer (auth.py, links.py, shares.py, teams.py, health.py)
-│   └── services/        # Business logic (auth_service.py, link_service.py, share_service.py, team_service.py, notification_service.py)
+│   ├── routers/         # Thin HTTP layer (auth.py, links.py, shares.py, teams.py, questions.py, health.py)
+│   └── services/        # Business logic (auth_service.py, link_service.py, share_service.py, team_service.py, notification_service.py, rag_service.py)
 ├── alembic/             # Migrations
 ├── alembic.ini
 ├── tests/               # pytest (conftest.py runs against TEST_DATABASE_URL)
@@ -44,7 +45,7 @@ backend/
 
 ### Rules
 - **All responses are JSON**, including errors. Error shape: `{"detail": "<message>"}` (FastAPI's default; validation errors keep FastAPI's 422 list format).
-- **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `403` visible to the user but not allowed (e.g. editing a view-only link), `404` not found (also for a link or team the user has no access to), `409` duplicate, `422` validation error.
+- **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `403` visible to the user but not allowed (e.g. editing a view-only link), `404` not found (also for a link or team the user has no access to), `409` duplicate, `422` validation error, `503` Ollama is not available.
 - **Pydantic** for every request body and response. The return type of the endpoint is the response model; `response_model=` only when they differ.
 - **SQLAlchemy** as the ORM; no raw SQL in routers.
 - **CORS middleware** allows the frontend origin from `FRONTEND_ORIGIN` (default `http://localhost:5173`).
@@ -70,7 +71,8 @@ backend/
 | PUT    | `/api/links/{id}`    | Replace url/title/description   | 200     |
 | PATCH  | `/api/links/{id}`    | Partial update                  | 200     |
 | DELETE | `/api/links/{id}`    | Delete link                     | 204     |
-
+| POST   | `/api/links/{id}/ingest` | Read the page into the knowledge base; returns the link with its new `status` | 200 |
+| POST   | `/api/questions`     | Answer a question from the user's own links | 200 |
 | GET    | `/api/links/shared`  | List links shared with me       | 200     |
 | GET    | `/api/links/{id}/shares` | List a link's shares        | 200     |
 | POST   | `/api/links/{id}/shares` | Share with a user or team   | 201     |
@@ -83,7 +85,16 @@ backend/
 | POST   | `/api/teams/{id}/members` | Add a member by email      | 201     |
 | DELETE | `/api/teams/{id}/members/{user_id}` | Remove a member, or leave | 204 |
 
-All `/api/links` and `/api/teams` endpoints require a valid JWT.
+All `/api/links`, `/api/teams` and `/api/questions` endpoints require a valid JWT.
+
+### Questions (RAG)
+Simple hybrid RAG, modelled on [ibecir/simple-rag](https://github.com/ibecir/simple-rag). All of it is in `services/rag_service.py`.
+- **Ingest:** download the page → strip the HTML → chunks of 1000 characters with 100 overlap → embeddings → `link_embeddings`. A failed ingest sets `failed` and keeps the content read before.
+- **Ask:** embed the question → rank the chunks of the user's own links by `0.7 × cosine similarity + 0.3 × ts_rank_cd` → the best 5 go to the chat model → the answer and the links those chunks came from.
+- **Exact search, no vector index.** pgvector filters after scanning an HNSW index, so a user's own chunks could be missed. One user's links are few enough to compare them all.
+- Page URLs come from users, so addresses on the local machine or a private network are refused, also after a redirect. Pages are capped in time and size.
+- No database connection is held while a page or a model is being waited for.
+- The app starts ingestion after a link is saved. Links saved through MCP wait for the Ingest button.
 
 ### MCP server
 `http://localhost:8000/mcp`, streamable HTTP, in the same process as the API.
@@ -106,7 +117,7 @@ All `/api/links` and `/api/teams` endpoints require a valid JWT.
 |--------|------------|--------------|--------------|-----------|
 | Get a link | ✓ | ✓ | ✓ | `404` |
 | PUT / PATCH a link | ✓ | ✓ | `403` | `404` |
-| Delete a link, manage its shares | ✓ | `403` | `403` | `404` |
+| Delete or ingest a link, manage its shares | ✓ | `403` | `403` | `404` |
 
 | Action | Team owner | Member | Not a member |
 |--------|------------|--------|--------------|
@@ -114,6 +125,7 @@ All `/api/links` and `/api/teams` endpoints require a valid JWT.
 | Rename, delete, add or remove members | ✓ | `403` | `404` |
 | Leave | `400` (delete the team instead) | ✓ | `404` |
 
+- Questions search only links the user owns, never links shared with them.
 - A share reaches a user directly or through a team they belong to; the strongest permission wins.
 - When a member leaves or is removed, their own links stop being shared with that team.
 - Permissions are checked before a user is created for an unknown email, so a refused request creates nothing.
@@ -125,6 +137,7 @@ All `/api/links` and `/api/teams` endpoints require a valid JWT.
 - **teams**: `id` (PK), `owner_id` (FK → users.id), `name` (≤ 100 chars, trimmed, not blank), `created_at`. Unique `(owner_id, name)`.
 - **team_members**: `team_id` + `user_id` (composite PK, both FKs), `created_at`. The owner is also stored as a member.
 - **link_shares**: `id` (PK), `link_id` (FK), `user_id` (FK, nullable), `team_id` (FK, nullable), `permission` (enum `view|edit`), `created_at`. A check constraint requires exactly one of `user_id`/`team_id`. Unique `(link_id, user_id)` and `(link_id, team_id)`.
+- **link_embeddings**: `id` (PK), `link_id` (FK, indexed), `content` (one chunk of the page's text), `embedding` (`vector(768)`), `fulltext_tokens` (`tsvector`, generated from `content`). Deleted when the link's url changes.
 - Every foreign key is on delete cascade.
 - Links have a unique constraint `(user_id, url)` → duplicates return `409`.
 - `url` must be an absolute `http`/`https` URL (Pydantic `HttpUrl`, max 2083 chars). It is stored normalized: scheme and host lower-cased, a `/` added to a bare domain, so `https://Example.com` and `https://example.com/` are the same link.
@@ -156,7 +169,7 @@ MCP_PUBLIC_HOST=
 frontend/
 ├── src/
 │   ├── components/      # Reusable UI (LinkCard, LinkForm, LinkTabs, Modal, ConfirmModal, ShareModal, TeamCard, TextForm, StatusBadge, Spinner, ErrorMessage, Layout)
-│   ├── pages/           # LoginPage, EmailLinkPage, LinksPage, SharedLinksPage, TeamsPage
+│   ├── pages/           # LoginPage, EmailLinkPage, LinksPage, SharedLinksPage, QuestionsPage, TeamsPage
 │   ├── hooks/           # useList (fetch + loading/error state), used by useLinks, useSharedLinks, useTeams, useShares
 │   ├── services/
 │   │   └── api.js       # ALL API calls centralized here
@@ -173,6 +186,7 @@ frontend/
 - **Loading and error states** for every async operation (list, create, update, delete, login).
 - **Actions open in a modal:** every form (add/edit link, new/rename team, add member, share) and every confirmation (delete, remove, leave) opens in `Modal`, built on the native `<dialog>` element. Pages and cards only show content and buttons. Errors show inside the modal, which stays open. Esc, the close button and Cancel close it; a click outside does not, so typed text is not lost. After a mutation the list is updated from the API response, without refetching.
 - **Sharing:** `/` lists the user's own links and `/shared` the links shared with them, switched by tabs; `/teams` manages teams. `/open?email=…`, used in share emails, signs in as that user and goes to `/shared`. Sharing happens in a modal opened from the user's own link card. Actions the user is not allowed to do are not shown.
+- **Questions:** `/questions`, in the main navigation. One question at a time, no history. The question field is on the page, not in a modal.
 - **Mobile-first, responsive** layout (single column on phones, wider container on desktop).
 - **Clean, minimal UI** — no unnecessary components, animations or libraries.
 
@@ -260,7 +274,7 @@ Guidelines: rounded corners (~12px cards, ~8px inputs/buttons), soft warm shadow
 ---
 
 ## Running locally
-Prerequisites: Python 3.13 (3.12+), Node 22.22+, PostgreSQL 16+ running locally. With Homebrew PostgreSQL, the DB user is usually your macOS username with no password.
+Prerequisites: Python 3.13 (3.12+), Node 22.22+, PostgreSQL 16+ with pgvector and Ollama running locally. With Homebrew PostgreSQL, the DB user is usually your macOS username with no password.
 
 ```bash
 # Database

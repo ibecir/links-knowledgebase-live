@@ -106,14 +106,18 @@ Spec: `specs/2026-12-23-links-mcp/`. Runs locally for now, and is built so that 
 - Tests: every tool, the access rules, refused tokens and refused hosts.
 - **Done when:** Claude Code can create, read, update and delete a user's links through the MCP server, a request without a valid token gets `401`, and `pytest` passes.
 
+## Knowledge base
+
+### Phases 14–15 — Questions ✅
+Spec: `specs/2026-12-24-questions/`. Delivered together as one phase. The RAG runs inside the backend with local Ollama models, instead of the external RAG API planned before.
+- **Data:** `link_embeddings` table (pgvector) + migration.
+- **Ingestion:** read a link's page, strip the HTML, split it into chunks of 1000 characters with 100 overlap, and store their embeddings. Starts when a link is saved in the app, and from a button on the user's own link cards.
+- **Questions tab:** a question is answered from the user's own links by hybrid search (70% meaning, 30% keywords) and a local chat model, with the links it used.
+- Tests: ingestion, ranking, Ollama being off, and that nobody gets answers from another user's links.
+- **Done when:** a user can save a link, ask about its content in the Questions tab and get an answer with its sources, another user cannot, and `pytest` passes.
+
 ## Future (high level)
-
-### Phase 14 — RAG ingestion
-- On link creation, call the RAG service API (background task). Status moves `pending → processing → ingested | failed`; add a "retry" action for `failed` links. Config via `RAG_API_URL` / `RAG_API_KEY`.
-
-### Phase 15 — Ask your links
-- Question endpoint that queries the user's knowledge base through the RAG API, plus a simple chat/question page showing the answer and source links.
 
 ### Phase 16 — Deploy the MCP server
 - Put the backend and its MCP server on a public host with HTTPS, so other people can connect with their own token. Decide first whether access must be limited: login needs only an email.
-- Add an `ask_knowledge_base` tool, once Phase 15 exists.
+- Add an `ask_knowledge_base` tool, using the Questions service.

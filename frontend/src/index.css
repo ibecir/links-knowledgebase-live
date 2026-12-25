@@ -521,6 +521,31 @@ html:has(.modal[open]) {
   overflow-wrap: anywhere;
 }
 
+/* Questions */
+.question-form {
+  margin: 0 0 16px;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.answer-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.answer-sources {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.answer-sources .label {
+  margin: 0;
+}
+
 /* Share modal and teams */
 /* Fields side by side when there is room, stacked on phones. */
 .inline-form {

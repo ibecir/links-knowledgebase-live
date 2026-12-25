@@ -19,6 +19,13 @@ dist/
 .env.*
 !.env.example
 
+# ---------- Terraform (the state holds secrets) ----------
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+
 # ---------- OS / editor ----------
 .DS_Store
 Thumbs.db
@@ -28,3 +35,6 @@ Thumbs.db
 
 # ---------- UI check ----------
 .playwright-mcp/
+
+# ---------- Wiki (Obsidian) ----------
+wiki/.obsidian/workspace*.json
