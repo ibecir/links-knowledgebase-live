@@ -102,6 +102,7 @@ In Claude Code, `/add-link <title> <url>` saves a link, for example `/add-link A
 |------|----------|---------|---------|
 | `backend/.env` | `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase` | App database |
 | | `TEST_DATABASE_URL` | `…/linkknoledgebase_test` | Database for `pytest` |
+| | `DIGITALOCEAN_DATABASE_URL` | empty | Only for `scripts/copy_db_to_digitalocean.sh`; the app does not use it |
 | | `JWT_SECRET` | none (required) | Signs the session tokens; at least 32 characters |
 | | `JWT_ALGORITHM` | `HS256` | JWT algorithm |
 | | `JWT_EXPIRE_MINUTES` | `10080` (7 days) | Session length; after it expires the user signs in again |
@@ -131,7 +132,11 @@ The live app: the database on DigitalOcean, the backend and the frontend on Rend
    cd backend && source .venv/bin/activate && alembic upgrade head && cd ..
    ```
 4. In the cluster's **Connection details**, choose the public network, user `doadmin`, database `defaultdb`, and copy the **connection string**.
-5. In a terminal, in the project folder, run the script. Paste the connection string when it asks; it is not shown or stored:
+5. Paste it into `backend/.env`, which git ignores, in your editor:
+   ```
+   DIGITALOCEAN_DATABASE_URL=postgresql://doadmin:...@...:25060/defaultdb?sslmode=require
+   ```
+6. In a terminal, in the project folder, run the script. It never prints the connection strings:
    ```bash
    ./scripts/copy_db_to_digitalocean.sh
    ```

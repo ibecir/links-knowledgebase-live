@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Replaces the database "linkknoledgebase" on DigitalOcean with a copy of the local one.
-# Run it yourself, in a terminal: it asks for the DigitalOcean connection string and does not
-# show or store it. The local database is only read. See "Deploying" in README.md.
+# Run it yourself, in a terminal. It reads both connection strings from backend/.env and never
+# prints them: DATABASE_URL (local, only read) and DIGITALOCEAN_DATABASE_URL (replaced).
+# See "Deploying" in README.md.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,6 +16,16 @@ for tool in pg_dump pg_restore psql createdb dropdb; do
 done
 [ -x "$PYTHON" ] || fail "backend/.venv is missing. See \"Running locally\" in README.md."
 
+# The value of a variable in backend/.env. As in the app, the environment wins over the file.
+setting() {
+  "$PYTHON" -c '
+import os, sys
+from dotenv import dotenv_values
+name, path = sys.argv[1:]
+print(os.environ.get(name) or dotenv_values(path, interpolate=False).get(name) or "")
+' "$1" "$ROOT/backend/.env"
+}
+
 # Turns the URL in $DB_URL into the PG* variables that every PostgreSQL tool reads.
 # Passed as an argument, the URL would show the password in the process list.
 connection() {
@@ -26,7 +37,7 @@ try:
     if url.get_backend_name() != "postgresql" or not url.host or not url.database:
         raise ValueError
 except Exception:
-    sys.exit("Error: that is not a PostgreSQL connection string (postgresql://user:password@host:port/database).")
+    sys.exit("Error: " + os.environ["NAME"] + " in backend/.env is not a PostgreSQL connection string (postgresql://user:password@host:port/database).")
 local = url.host in ("localhost", "127.0.0.1", "::1")
 values = {
     "PGHOST": url.host,
@@ -54,13 +65,8 @@ umask 077 # the dump holds everyone's data: readable only by you
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-local_connection="$(cd "$ROOT/backend" && DB_URL="$("$PYTHON" -c 'from app.config import get_settings; print(get_settings().database_url)')" connection)"
-
-echo "Connection string from DigitalOcean (nothing is shown while you paste), then Enter:"
-IFS= read -rs target_url
-echo
-target_connection="$(DB_URL="$target_url" connection)"
-unset target_url
+local_connection="$(NAME=DATABASE_URL DB_URL="$(setting DATABASE_URL)" connection)"
+target_connection="$(NAME=DIGITALOCEAN_DATABASE_URL DB_URL="$(setting DIGITALOCEAN_DATABASE_URL)" connection)"
 
 echo "Reading the local database..."
 (
@@ -72,7 +78,7 @@ echo "Reading the local database..."
 
 eval "$target_connection"
 [ "$PGHOST:$PGPORT" != "$(cat "$WORK/local_server")" ] ||
-  fail "that is the local server, not DigitalOcean; nothing was changed."
+  fail "DIGITALOCEAN_DATABASE_URL is the local server; nothing was changed."
 echo "Connecting to $PGHOST..."
 [ "$PGDATABASE" != "$TARGET_DB" ] ||
   fail "use the connection string of \"defaultdb\", not \"$TARGET_DB\": a database cannot be replaced while connected to it."

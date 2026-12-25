@@ -152,6 +152,8 @@ Simple hybrid RAG, modelled on [ibecir/simple-rag](https://github.com/ibecir/sim
 ```
 DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase
 TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase_test
+# Only for scripts/copy_db_to_digitalocean.sh
+DIGITALOCEAN_DATABASE_URL=
 JWT_SECRET=change-me-to-a-long-random-string
 JWT_ALGORITHM=HS256
 JWT_EXPIRE_MINUTES=10080
@@ -268,7 +270,7 @@ terraform/                           # The backend and the frontend on Render
 ```
 
 ### Rules
-- The user runs the copy script and Terraform. Credentials are typed in or kept in files that are not committed, and never given to an AI assistant.
+- The user runs the copy script and Terraform. Credentials are kept in files that are not committed (`backend/.env`, `terraform/terraform.tfvars`). **AI assistants never read or print these files.**
 - **The repo is public.** Terraform's state and `terraform.tfvars` contain secrets and are ignored by git.
 - Render never deploys by itself (`auto_deploy_trigger = "off"`). The workflow calls Render's deploy hooks, stored as GitHub secrets.
 - The backend's start command runs the migrations. They must work with the version that is still running during a deploy.

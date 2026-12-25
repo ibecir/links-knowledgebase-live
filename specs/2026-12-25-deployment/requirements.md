@@ -38,6 +38,7 @@ The app runs online with the data from the local database, and every merge to `m
 | D10 | Migrations run in the backend's start command | Render's free plan has no pre-deploy command. One instance, so they never run twice at once |
 | D11 | Page requests go to the address that was checked | A hostile DNS server could answer differently the second time |
 | D12 | The copy script refuses the local server as its target | Pasting the wrong URL must never delete the source |
+| D13 | The copy script reads both connection strings from `backend/.env` | Requested. The app ignores the DigitalOcean one |
 
 ## Known limits
 - **Free plans:** the backend sleeps after 15 minutes without traffic, and waking takes about a minute. OpenRouter allows 20 requests a minute and 50 a day, or 1000 a day after buying 10 credits.
