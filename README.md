@@ -1,6 +1,6 @@
 # Link Manager
 
-Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). They can create teams and share a link with any number of people and teams, as "can view" or "can edit". In the Questions tab they ask about the content of their own links, and local AI models answer. AI assistants can manage a user's links through the app's own MCP server.
+Link Manager is a personal place to save the links that matter to you. Each user signs in with just their email and manages their own links (add, view, edit, delete). They can create teams and share a link with any number of people and teams, as "can view" or "can edit". In the Questions tab they ask about the content of their own links, and AI models answer. AI assistants can manage a user's links through the app's own MCP server.
 
 - **Backend:** Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL (`backend/`)
 - **Frontend:** React, Vite, Zustand (`frontend/`)
@@ -18,7 +18,7 @@ Link Manager is a personal place to save the links that matter to you. Each user
 - **Node.js 22.22+** with npm
 - **PostgreSQL 16+**, running locally. On macOS: `brew install postgresql@17 && brew services start postgresql@17`.
 - **pgvector**, the PostgreSQL extension that stores embeddings. On macOS: `brew install pgvector` (for `postgresql@17` and newer; for older versions see [its install guide](https://github.com/pgvector/pgvector#installation)).
-- **[Ollama](https://ollama.com/download)** with the two models, for the Questions tab: `ollama pull nomic-embed-text && ollama pull llama3.2`. Everything else works without it.
+- **An [OpenRouter](https://openrouter.ai/settings/keys) API key**, for the Questions tab. Free: only free models are used. Everything else works without it.
 
 ### 2. Databases
 ```bash
@@ -37,6 +37,7 @@ cp .env.example .env
 Edit `backend/.env`:
 - `DATABASE_URL` / `TEST_DATABASE_URL`: your Postgres user. With Homebrew this is usually your macOS username with no password, e.g. `postgresql+psycopg://<you>@localhost:5432/linkknoledgebase`.
 - `JWT_SECRET`: a long random string, e.g. the output of `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+- `OPENROUTER_API_KEY`: your OpenRouter key. In its [privacy settings](https://openrouter.ai/settings/privacy), allow free models that may train on your data; most free models need this. The text of your saved pages and your questions are sent to them.
 
 Then create the tables and start the API. The first migration run also enables pgvector, which needs a Postgres superuser (the default with Homebrew):
 ```bash
@@ -55,7 +56,7 @@ npm run dev
 ```
 Open http://localhost:5173, enter any email to sign in, and start adding links.
 
-**Questions:** when you save a link in the app, its page is read and the link turns `ingested`; then you can ask about it in the **Questions** tab. Links that are still `pending` (saved before this feature, or by an AI assistant) or `failed` have an **Ingest** button; **Re-ingest** reads the page again after it changed. Only your own links are searched. Pages behind a login, pages built with JavaScript, and PDFs cannot be read. The models are small, so check the sources under the answer.
+**Questions:** when you save a link in the app, its page is read and the link turns `ingested`; then you can ask about it in the **Questions** tab. Links that are still `pending` (saved before this feature, or by an AI assistant) or `failed` have an **Ingest** button; **Re-ingest** reads the page again after it changed. Only your own links are searched. Pages behind a login, pages built with JavaScript, and PDFs cannot be read. The models can be wrong, so check the sources under the answer.
 
 ### 5. Checks
 ```bash
@@ -92,7 +93,7 @@ The backend has its own MCP server at `http://localhost:8000/mcp`, with four too
 
 Treat the token like a password: it gives full access to that user's links. It works for 7 days (`JWT_EXPIRE_MINUTES`); after that the server answers `401`, and you repeat the steps.
 
-**Deploying it later:** the MCP server is deployed with the backend. It needs HTTPS and `MCP_PUBLIC_HOST` set to the public hostname; other hosts are refused with `421`. Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`. It keeps nothing between requests, so `--workers` can be any number. Decide first who may reach it: login needs only an email, so anyone who knows a user's email can get a token for them.
+**On the deployed app** the MCP server is closed: it accepts only requests to localhost. Opening it (Phase 17) needs HTTPS and `MCP_PUBLIC_HOST` set to the public hostname; other hosts are refused with `421`. Behind a proxy, start uvicorn with `--proxy-headers --forwarded-allow-ips=<proxy address>`. It keeps nothing between requests, so `--workers` can be any number. Decide first who may reach it: login needs only an email, so anyone who knows a user's email can get a token for them.
 
 In Claude Code, `/add-link <title> <url>` saves a link, for example `/add-link AI Driven SE https://context7.com/python/cpython`.
 
@@ -105,6 +106,7 @@ In Claude Code, `/add-link <title> <url>` saves a link, for example `/add-link A
 | | `JWT_ALGORITHM` | `HS256` | JWT algorithm |
 | | `JWT_EXPIRE_MINUTES` | `10080` (7 days) | Session length; after it expires the user signs in again |
 | | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS, and where share emails link to |
+| | `OPENROUTER_API_KEY` | empty | Key for the AI models; without it, ingesting and questions answer `503` |
 | | `N8N_SHARE_WEBHOOK_URL` | empty | n8n webhook that emails people about shared links; empty sends none |
 | | `N8N_WEBHOOK_SECRET` | empty | Sent with every webhook call; required when the URL is set |
 | | `MCP_PUBLIC_HOST` | empty | Public hostname of the MCP server once deployed; empty accepts only localhost |
@@ -112,9 +114,83 @@ In Claude Code, `/add-link <title> <url>` saves a link, for example `/add-link A
 
 If you run the frontend on another port or host, set `FRONTEND_ORIGIN` to match and restart the backend.
 
+## Deploying
+The live app: the database on DigitalOcean, the backend and the frontend on Render's free plan. You do steps 1–4 once. After that, every merge to `main` redeploys the app through GitHub Actions.
+
+**Before you start**
+- The app will be public, and login needs only an email: anyone who knows a user's email can sign in as them.
+- The database is paid; the rest is free. The free backend sleeps after 15 minutes without visitors, and the next visit takes about a minute.
+- n8n is not deployed: the live app sends no share emails and does not check links every day.
+- **This repo is public.** Never commit `terraform/terraform.tfvars` or `terraform/terraform.tfstate` (git ignores both), and never paste keys or connection strings into an AI chat.
+
+### 1. Copy the database to DigitalOcean
+1. In DigitalOcean: **Create → Databases → PostgreSQL 17**, region **Frankfurt**, the smallest plan.
+2. In the cluster, on **Network Access**, add your computer's IP address as a trusted source.
+3. Bring your local database up to date, and check in the app that your links are `ingested`:
+   ```bash
+   cd backend && source .venv/bin/activate && alembic upgrade head && cd ..
+   ```
+4. In the cluster's **Connection details**, choose the public network, user `doadmin`, database `defaultdb`, and copy the **connection string**.
+5. In a terminal, in the project folder, run the script. Paste the connection string when it asks; it is not shown or stored:
+   ```bash
+   ./scripts/copy_db_to_digitalocean.sh
+   ```
+   It creates the database `linkknoledgebase` and prints the number of rows in every table.
+
+Running it again **replaces everything** on DigitalOcean with your local data, including what people added on the live app. It asks first.
+
+### 2. Create the backend and the frontend on Render
+The code must be on `main` first. You need [Terraform](https://developer.hashicorp.com/terraform/install) 1.9+.
+1. In Render, create an API key under **Account Settings → API Keys**. Your workspace id is on the workspace's **Settings** page; it starts with `tea-` or `usr-`.
+2. Fill in the two secrets. `database_url` is the connection string from step 1 with `/linkknoledgebase` instead of `/defaultdb`:
+   ```bash
+   cd terraform
+   cp terraform.tfvars.example terraform.tfvars
+   open -e terraform.tfvars
+   ```
+3. Give Terraform access, for this terminal only. The key is not shown while you paste it:
+   ```bash
+   read -rs RENDER_API_KEY && export RENDER_API_KEY
+   export RENDER_OWNER_ID=tea-...
+   ```
+4. Create both services. `plan` must say **2 to add**:
+   ```bash
+   terraform init
+   terraform plan
+   terraform apply
+   ```
+   At the end it prints `backend_url` and `frontend_url`. If it warns that the frontend got another address, do what the warning says.
+5. Keep `terraform.tfstate`: without it Terraform no longer knows these services.
+
+**If `apply` fails with `log stream overrides … forbidden`:** this is [a bug in Render's provider](https://github.com/render-oss/terraform-provider-render/issues/126), and the backend was created anyway. Do not apply again as it is. In `main.tf` delete the `render_web_service` block and write the backend's address from the Render dashboard into `VITE_API_BASE_URL`; delete `backend_url` in `outputs.tf`; then apply again for the frontend.
+
+### 3. Let Render reach the database
+The backend's first deploy fails, because DigitalOcean does not know it yet.
+1. In Render, open the backend and choose **Connect → Outbound**.
+2. Add every IP range listed there to the cluster's trusted sources in DigitalOcean.
+
+### 4. Connect GitHub Actions
+1. In Render, on each service's **Settings** page, copy the **Deploy Hook**. It is a secret: whoever has it can start a deploy.
+2. Save both in GitHub. Each command asks for the value:
+   ```bash
+   gh secret set RENDER_BACKEND_DEPLOY_HOOK
+   gh secret set RENDER_FRONTEND_DEPLOY_HOOK
+   ```
+3. Start the first deploy, or use **Actions → Deploy → Run workflow** on GitHub:
+   ```bash
+   gh workflow run deploy.yml
+   ```
+4. When both services are **Live** in Render, open `frontend_url` and sign in with your email.
+
+### Later
+- **Redeploy:** merge a PR. A green workflow means that the deploys were *started*; build errors show in Render, and the previous version stays online.
+- **Change a setting of the backend** (e.g. a new key): in the Render dashboard, under **Environment**. Terraform cannot change free backends ([bug](https://github.com/render-oss/terraform-provider-render/issues/80)), so it ignores them after creating them.
+- **Change the frontend:** edit `terraform/main.tf`, then `terraform apply`.
+- **Remove everything on Render:** `terraform destroy`. Delete the database cluster in DigitalOcean by hand; it costs money until you do.
+
 ## Troubleshooting
 - **`extension "vector" is not available`:** install pgvector for the PostgreSQL version that is running (`psql -c "select version()"`).
-- **"The local AI models are not available":** start Ollama, and check that `ollama list` shows `nomic-embed-text:latest` and `llama3.2:latest`. If Ollama is not on this machine, set `OLLAMA_HOST` in the environment of the backend.
+- **"The AI models are not available right now":** the backend's log has the reason. Usual ones: `OPENROUTER_API_KEY` is empty; the free limit is used up (`429`; 20 requests a minute, 50 a day); or free models are not allowed in the [privacy settings](https://openrouter.ai/settings/privacy) (`404`, "data policy").
 - **`role "postgres" does not exist` / connection refused:** fix the user in `DATABASE_URL` (see step 3) and make sure Postgres is running (`pg_isready`).
 - **The frontend says "Cannot reach the server":** the backend is not running, or `VITE_API_BASE_URL` points to the wrong place. Restart `npm run dev` after changing `.env`.
 - **Requests fail with a CORS error in the browser console:** `FRONTEND_ORIGIN` does not match the URL the frontend runs on.
