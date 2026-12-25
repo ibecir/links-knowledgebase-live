@@ -6,11 +6,12 @@
 | Layer     | Choice                                                                 |
 |-----------|------------------------------------------------------------------------|
 | Backend   | Python 3.13 (3.12+ supported), FastAPI, Uvicorn                        |
-| ORM / DB  | SQLAlchemy 2.x, PostgreSQL 16+ (installed locally), Alembic migrations, psycopg 3 driver |
+| ORM / DB  | SQLAlchemy 2.x, PostgreSQL 16+ (installed locally; DigitalOcean Managed PostgreSQL in production), Alembic migrations, psycopg 3 driver |
 | Validation| Pydantic v2, pydantic-settings (config)                               |
 | Auth      | Email-only login, stateless JWT (PyJWT, HS256)                         |
 | MCP server| Official MCP Python SDK (`mcp` 2.x), streamable HTTP, inside the backend |
-| RAG       | pgvector in the same PostgreSQL, local Ollama models `nomic-embed-text:latest` (embeddings) and `llama3.2:latest` (answers), BeautifulSoup |
+| RAG       | pgvector in the same PostgreSQL, free models through OpenRouter: `nvidia/nemotron-3.5-embed-1b:free` (embeddings) and `google/gemma-4-31b-it:free` (answers), BeautifulSoup |
+| Deployment | Render free plan, created with Terraform and redeployed by GitHub Actions |
 | Tests     | pytest + FastAPI `TestClient` (httpx2), separate Postgres test database |
 | Frontend  | React + Vite (JavaScript/JSX), React Router (`react-router` package), oxlint |
 | State     | Zustand (user/auth state)                                              |
@@ -45,7 +46,7 @@ backend/
 
 ### Rules
 - **All responses are JSON**, including errors. Error shape: `{"detail": "<message>"}` (FastAPI's default; validation errors keep FastAPI's 422 list format).
-- **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `403` visible to the user but not allowed (e.g. editing a view-only link), `404` not found (also for a link or team the user has no access to), `409` duplicate, `422` validation error, `503` Ollama is not available.
+- **Meaningful HTTP status codes:** `200` OK, `201` created, `204` deleted, `400` bad request, `401` missing/invalid token, `403` visible to the user but not allowed (e.g. editing a view-only link), `404` not found (also for a link or team the user has no access to), `409` duplicate, `422` validation error, `503` the AI models are not available.
 - **Pydantic** for every request body and response. The return type of the endpoint is the response model; `response_model=` only when they differ.
 - **SQLAlchemy** as the ORM; no raw SQL in routers.
 - **CORS middleware** allows the frontend origin from `FRONTEND_ORIGIN` (default `http://localhost:5173`).
@@ -92,7 +93,9 @@ Simple hybrid RAG, modelled on [ibecir/simple-rag](https://github.com/ibecir/sim
 - **Ingest:** download the page → strip the HTML → chunks of 1000 characters with 100 overlap → embeddings → `link_embeddings`. A failed ingest sets `failed` and keeps the content read before.
 - **Ask:** embed the question → rank the chunks of the user's own links by `0.7 × cosine similarity + 0.3 × ts_rank_cd` → the best 5 go to the chat model → the answer and the links those chunks came from.
 - **Exact search, no vector index.** pgvector filters after scanning an HNSW index, so a user's own chunks could be missed. One user's links are few enough to compare them all.
-- Page URLs come from users, so addresses on the local machine or a private network are refused, also after a redirect. Pages are capped in time and size.
+- The models are called through OpenRouter's HTTP API with `OPENROUTER_API_KEY`. Without a key, ingesting and questions answer `503` and everything else works. Only `:free` models are used.
+- Changing the embedding model means a migration that deletes the stored vectors: vectors of different models cannot be compared.
+- Page URLs come from users, so addresses on the local machine or a private network are refused, also after a redirect. The request goes to the address that was checked. Pages are capped in time and size.
 - No database connection is held while a page or a model is being waited for.
 - The app starts ingestion after a link is saved. Links saved through MCP wait for the Ingest button.
 
@@ -137,7 +140,7 @@ Simple hybrid RAG, modelled on [ibecir/simple-rag](https://github.com/ibecir/sim
 - **teams**: `id` (PK), `owner_id` (FK → users.id), `name` (≤ 100 chars, trimmed, not blank), `created_at`. Unique `(owner_id, name)`.
 - **team_members**: `team_id` + `user_id` (composite PK, both FKs), `created_at`. The owner is also stored as a member.
 - **link_shares**: `id` (PK), `link_id` (FK), `user_id` (FK, nullable), `team_id` (FK, nullable), `permission` (enum `view|edit`), `created_at`. A check constraint requires exactly one of `user_id`/`team_id`. Unique `(link_id, user_id)` and `(link_id, team_id)`.
-- **link_embeddings**: `id` (PK), `link_id` (FK, indexed), `content` (one chunk of the page's text), `embedding` (`vector(768)`), `fulltext_tokens` (`tsvector`, generated from `content`). Deleted when the link's url changes.
+- **link_embeddings**: `id` (PK), `link_id` (FK, indexed), `content` (one chunk of the page's text), `embedding` (`vector(2048)`), `fulltext_tokens` (`tsvector`, generated from `content`). Deleted when the link's url changes.
 - Every foreign key is on delete cascade.
 - Links have a unique constraint `(user_id, url)` → duplicates return `409`.
 - `url` must be an absolute `http`/`https` URL (Pydantic `HttpUrl`, max 2083 chars). It is stored normalized: scheme and host lower-cased, a `/` added to a bare domain, so `https://Example.com` and `https://example.com/` are the same link.
@@ -149,10 +152,14 @@ Simple hybrid RAG, modelled on [ibecir/simple-rag](https://github.com/ibecir/sim
 ```
 DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase
 TEST_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5432/linkknoledgebase_test
+# Only for scripts/copy_db_to_digitalocean.sh
+DIGITALOCEAN_DATABASE_URL=
 JWT_SECRET=change-me-to-a-long-random-string
 JWT_ALGORITHM=HS256
 JWT_EXPIRE_MINUTES=10080
 FRONTEND_ORIGIN=http://localhost:5173
+# Optional: the key for the AI models. Without it, ingesting and questions answer 503.
+OPENROUTER_API_KEY=
 # Optional: emails about shared links. Leave the URL empty to send none.
 N8N_SHARE_WEBHOOK_URL=
 N8N_WEBHOOK_SECRET=
@@ -254,6 +261,25 @@ MCP servers that help build and check the app. They are not part of the app and 
 
 ---
 
+## Deployment
+
+```
+scripts/copy_db_to_digitalocean.sh   # Replaces the production database with a copy of the local one
+terraform/                           # The backend and the frontend on Render
+.github/workflows/deploy.yml         # Starts both deploys after every push to main
+```
+
+### Rules
+- The user runs the copy script and Terraform. Credentials are kept in files that are not committed (`backend/.env`, `terraform/terraform.tfvars`). **AI assistants never read or print these files.**
+- **The repo is public.** Terraform's state and `terraform.tfvars` contain secrets and are ignored by git.
+- Render never deploys by itself (`auto_deploy_trigger = "off"`). The workflow calls Render's deploy hooks, stored as GitHub secrets.
+- The backend's start command runs the migrations. They must work with the version that is still running during a deploy.
+- Terraform creates the backend but never updates it, because the Render provider cannot update free web services. Its settings are changed in the Render dashboard.
+- Keep Terraform to one small configuration: no modules, workspaces or remote state.
+- n8n is not deployed.
+
+---
+
 ## Styling — warm Google palette
 Defined once as CSS variables in a global stylesheet.
 
@@ -274,7 +300,7 @@ Guidelines: rounded corners (~12px cards, ~8px inputs/buttons), soft warm shadow
 ---
 
 ## Running locally
-Prerequisites: Python 3.13 (3.12+), Node 22.22+, PostgreSQL 16+ with pgvector and Ollama running locally. With Homebrew PostgreSQL, the DB user is usually your macOS username with no password.
+Prerequisites: Python 3.13 (3.12+), Node 22.22+, PostgreSQL 16+ with pgvector running locally, and an OpenRouter API key for the Questions tab. With Homebrew PostgreSQL, the DB user is usually your macOS username with no password.
 
 ```bash
 # Database

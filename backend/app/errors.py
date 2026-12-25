@@ -8,9 +8,9 @@ SERVICE_ERRORS: dict[type[Exception], tuple[int, str]] = {
     link_service.LinkForbiddenError: (403, "You do not have permission to do this with this link"),
     link_service.DuplicateLinkError: (409, "You have already saved this URL"),
     link_service.OwnerDuplicateLinkError: (409, "The link's owner has already saved this URL"),
-    rag_service.OllamaError: (
+    rag_service.AIError: (
         503,
-        "The local AI models are not available. Check that Ollama is running and has them",
+        "The AI models are not available right now. Please try again in a few minutes",
     ),
     share_service.ShareNotFoundError: (404, "Share not found"),
     share_service.AlreadySharedError: (409, "The link is already shared with them"),

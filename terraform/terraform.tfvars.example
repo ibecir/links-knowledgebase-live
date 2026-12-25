@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars, which git ignores, and fill in. Never commit the real values.
+database_url       = "postgresql://doadmin:<password>@<host>:25060/linkknoledgebase?sslmode=require"
+openrouter_api_key = "sk-or-..."

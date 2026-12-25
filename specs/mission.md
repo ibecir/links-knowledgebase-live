@@ -56,11 +56,11 @@ A user with broken links gets **one email a day** listing their own. Links share
 A user asks a question in the **Questions** tab and gets an answer based on the content of their saved links, with the links it used.
 - Only the user's **own** links are searched. Links shared with them, or owned by anyone else, never are.
 - A link's content is read when it is saved in the app, and again when the owner asks for it.
-- Everything runs on the local machine: the pages' content and the questions are not sent to an outside AI service.
+- The pages' text and the questions are sent to AI models through OpenRouter. The models are free ones, whose providers may log what they receive or train on it.
 - Pages that need a login or JavaScript cannot be read.
 
 ## AI assistants (MCP)
-The Link Manager has its own MCP server, so AI assistants can create, read, update and delete links on a user's behalf. It has one tool for each. An assistant signs in with the user's token and can do exactly what that user can do in the app, no more. It runs locally for now and will be deployed later for others to connect to.
+The Link Manager has its own MCP server, so AI assistants can create, read, update and delete links on a user's behalf. It has one tool for each. An assistant signs in with the user's token and can do exactly what that user can do in the app, no more. For now it accepts only local connections; later others will be able to connect to it.
 
 ## Future vision
 - **Public MCP server** — the MCP server is deployed so others can connect, and can also query the knowledge base.

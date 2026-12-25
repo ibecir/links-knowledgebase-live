@@ -1,9 +1,10 @@
-import httpx
+import json
+
 import httpx2
-import ollama
 import pytest
 from sqlalchemy import select, text
 
+from app.config import get_settings
 from app.models import Link, LinkEmbedding
 from app.services import rag_service
 from app.services.rag_service import PageError, chunk_text, fetch_text, html_to_text
@@ -11,6 +12,8 @@ from tests.helpers import assert_error, create, share
 
 BREAD = "https://example.com/bread"
 SPACE = "https://example.com/space"
+PUBLIC_ADDRESS = "93.184.215.14"
+REAL_CLIENT = httpx2.Client
 
 
 def html(body):
@@ -24,54 +27,71 @@ def web(monkeypatch):
         BREAD: html("<h1>Bread</h1><p>Let the dough rest.</p>"),
         SPACE: html("<h1>Space</h1><p>Mars has two moons.</p>"),
     }
-    real_client = httpx2.Client
 
     def handler(request):
-        page = pages.get(str(request.url), httpx2.Response(404))
+        # The request goes to the address that was checked, for the site the user asked for.
+        assert request.url.host == PUBLIC_ADDRESS
+        assert request.extensions["sni_hostname"] == request.headers["host"]
+        url = request.url.copy_with(host=request.headers["host"])
+        page = pages.get(str(url), httpx2.Response(404))
         if isinstance(page, Exception):
             raise page
         return httpx2.Response(page.status_code, headers=page.headers, content=page.content)
 
     def client(**options):
-        return real_client(transport=httpx2.MockTransport(handler), **options)
+        return REAL_CLIENT(transport=httpx2.MockTransport(handler), **options)
 
     def resolve(host, port):
-        return [(0, 0, 0, "", ("10.0.0.5" if host == "internal.test" else "93.184.215.14", 0))]
+        return [(0, 0, 0, "", ("10.0.0.5" if host == "internal.test" else PUBLIC_ADDRESS, 0))]
 
     monkeypatch.setattr(httpx2, "Client", client)
     monkeypatch.setattr(rag_service.socket, "getaddrinfo", resolve)
     return pages
 
 
-class FakeOllama:
+class FakeOpenRouter:
     """Embeds a text by the topics it mentions, and records what the chat model is asked."""
 
     topics = [("bread", "dough", "baking"), ("space", "mars", "planet")]
 
     def __init__(self):
-        self.error = None
+        self.failures = {}  # path -> the response or exception to answer with
         self.prompts = []
 
-    def embed(self, model, input):
-        if self.error:
-            raise self.error
-        return ollama.EmbedResponse(embeddings=[self.vector(item.lower()) for item in input])
+    def handle(self, request):
+        assert request.headers["authorization"] == "Bearer test-key"
+        body = json.loads(request.content)
+        path = request.url.path.removeprefix("/api/v1/")
+        failure = self.failures.get(path)
+        if isinstance(failure, Exception):
+            raise failure
+        if failure is not None:
+            return failure
+        return httpx2.Response(200, json=getattr(self, path.replace("/", "_"))(body))
+
+    def embeddings(self, body):
+        vectors = [
+            {"index": i, "embedding": self.vector(item.lower())}
+            for i, item in enumerate(body["input"])
+        ]
+        return {"data": vectors[::-1]}  # the order is not promised
 
     def vector(self, item):
         found = [float(any(word in item for word in topic)) for topic in self.topics]
-        return found + [0.1] + [0.0] * (768 - len(found) - 1)
+        return found + [0.1] + [0.0] * (2048 - len(found) - 1)
 
-    def chat(self, model, messages, options):
-        if self.error:
-            raise self.error
-        self.prompts.append(messages[-1]["content"])
-        return ollama.ChatResponse(message=ollama.Message(role="assistant", content=" Answer. "))
+    def chat_completions(self, body):
+        assert all(model.endswith(":free") for model in body["models"])
+        self.prompts.append(body["messages"][-1]["content"])
+        return {"choices": [{"message": {"role": "assistant", "content": " Answer. "}}]}
 
 
 @pytest.fixture
 def models(monkeypatch):
-    fake = FakeOllama()
-    monkeypatch.setattr(rag_service, "ollama_client", fake)
+    fake = FakeOpenRouter()
+    client = REAL_CLIENT(transport=httpx2.MockTransport(fake.handle))
+    monkeypatch.setattr(httpx2, "post", client.post)
+    monkeypatch.setattr(get_settings(), "openrouter_api_key", "test-key")
     return fake
 
 
@@ -300,29 +320,39 @@ def test_asking_needs_a_token(client):
     assert_error(client.post("/api/questions", json={"question": "dough"}), 401)
 
 
-@pytest.mark.parametrize(
-    "error",
-    [ConnectionError("off"), ollama.ResponseError("model not found", 404), httpx.ReadTimeout("slow")],
-    ids=["not-running", "no-model", "timeout"],
-)
-def test_ollama_not_available(client, alice, web, models, db_session, error):
+def failures():
+    return {
+        "limit-used-up": httpx2.Response(429, json={"error": {"code": 429, "message": "limit"}}),
+        "failed-halfway": httpx2.Response(200, json={"error": {"code": 502, "message": "busy"}}),
+        "not-json": httpx2.Response(502, text="<html>Bad gateway</html>"),
+        "timeout": httpx2.ReadTimeout("slow"),
+        "empty": httpx2.Response(200, json={}),
+    }
+
+
+@pytest.mark.parametrize("failure", failures())
+def test_embedding_model_not_available(client, alice, web, models, db_session, failure):
     link = add(client, alice, BREAD)
-    models.error = error
+    models.failures["embeddings"] = failures()[failure]
     for response in (
         client.post("/api/questions", json={"question": "dough"}, headers=alice),
         client.post(f"/api/links/{link['id']}/ingest", headers=alice),
     ):
         assert_error(response, 503)
-        assert "Ollama" in response.json()["detail"]
+        assert "AI models" in response.json()["detail"]
     assert db_session.get(Link, link["id"]).status == "failed"
     assert stored(db_session, link)  # the earlier content is still there
 
 
-def test_chat_model_not_available(client, alice, web, models, monkeypatch):
+@pytest.mark.parametrize("failure", failures())
+def test_chat_model_not_available(client, alice, web, models, failure):
     add(client, alice, BREAD)
-
-    def fail(**kwargs):
-        raise ollama.ResponseError("model not found", 404)
-
-    monkeypatch.setattr(models, "chat", fail)
+    models.failures["chat/completions"] = failures()[failure]
     assert_error(client.post("/api/questions", json={"question": "dough"}, headers=alice), 503)
+
+
+def test_without_a_key_nothing_is_sent(client, alice, web, models, monkeypatch):
+    monkeypatch.setattr(get_settings(), "openrouter_api_key", "")
+    models.failures["embeddings"] = AssertionError("called without a key")
+    link = create(client, alice, url=BREAD)
+    assert_error(client.post(f"/api/links/{link['id']}/ingest", headers=alice), 503)

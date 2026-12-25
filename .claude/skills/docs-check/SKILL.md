@@ -45,7 +45,7 @@ List the libraries and APIs the code in scope really uses. For each one:
 | PyJWT | `/jpadilla/pyjwt` |
 | MCP Python SDK | `/modelcontextprotocol/python-sdk` |
 | HTTPX2 | `/pydantic/httpx2` |
-| Ollama Python | `/ollama/ollama-python` |
+| OpenRouter API | `/websites/openrouter_ai` |
 | pgvector / pgvector-python | `/pgvector/pgvector` / `/pgvector/pgvector-python` |
 | Beautiful Soup | `/websites/crummy_software_beautifulsoup_bs4_doc` |
 | pytest | `/pytest-dev/pytest` |
@@ -55,6 +55,9 @@ List the libraries and APIs the code in scope really uses. For each one:
 | Vite | `/websites/vite_dev` |
 | Oxlint | `/websites/oxc_rs_guide_usage` |
 | n8n | `/n8n-io/n8n-docs` |
+| Render | `/websites/render` |
+| Terraform | `/websites/developer_hashicorp_terraform` |
+| GitHub Actions | `/websites/github_en_actions` |
 
 For another library, use `resolve-library-id` and add it here.
 

@@ -1,0 +1,31 @@
+# Redeploys the app after every merge. Render's own auto-deploy is off (terraform/main.tf).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button
+
+permissions: {}
+
+concurrency:
+  group: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [BACKEND, FRONTEND]
+    steps:
+      - name: Start the deploy on Render
+        env:
+          HOOK: ${{ secrets[format('RENDER_{0}_DEPLOY_HOOK', matrix.service)] }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::error::The secret RENDER_${{ matrix.service }}_DEPLOY_HOOK is not set. See Deploying in README.md."
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 60 --request POST "$HOOK"

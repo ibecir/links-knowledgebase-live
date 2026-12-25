@@ -21,6 +21,8 @@ os.environ["DATABASE_URL"] = _settings.test_database_url
 # Tests must never send real emails, whatever backend/.env says.
 os.environ["N8N_SHARE_WEBHOOK_URL"] = ""
 os.environ["MCP_PUBLIC_HOST"] = ""
+# Nor call the real AI models. Tests that need them use a fake (tests/test_rag.py).
+os.environ["OPENROUTER_API_KEY"] = ""
 get_settings.cache_clear()
 
 from alembic import command  # noqa: E402

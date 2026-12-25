@@ -31,3 +31,11 @@ Thumbs.db
 
 # ---------- Wiki (Obsidian) ----------
 wiki/.obsidian/workspace*.json
+
+# ---------- Terraform (state and variables contain secrets) ----------
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+crash*.log
