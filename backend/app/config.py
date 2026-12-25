@@ -26,11 +26,6 @@ class Settings(BaseSettings):
     # Emails about shared links; without a URL none are sent.
     n8n_share_webhook_url: str = ""
     n8n_webhook_secret: str = ""
-    # The AI models for questions: any OpenAI-style API, by default the local Ollama.
-    ai_base_url: str = "http://localhost:11434/v1"
-    ai_api_key: str = ""
-    ai_embed_model: str = "nomic-embed-text:latest"
-    ai_chat_model: str = "llama3.2:latest"
     # Hostname the MCP server is reached at once deployed; empty accepts only localhost.
     mcp_public_host: str = ""
 

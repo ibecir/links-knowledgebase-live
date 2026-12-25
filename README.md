@@ -107,19 +107,14 @@ In Claude Code, `/add-link <title> <url>` saves a link, for example `/add-link A
 | | `FRONTEND_ORIGIN` | `http://localhost:5173` | Origin allowed by CORS, and where share emails link to |
 | | `N8N_SHARE_WEBHOOK_URL` | empty | n8n webhook that emails people about shared links; empty sends none |
 | | `N8N_WEBHOOK_SECRET` | empty | Sent with every webhook call; required when the URL is set |
-| | `AI_BASE_URL`, `AI_API_KEY` | `http://localhost:11434/v1`, empty | OpenAI-style API for the Questions tab: the local Ollama, or for example OpenRouter |
-| | `AI_EMBED_MODEL`, `AI_CHAT_MODEL` | `nomic-embed-text:latest`, `llama3.2:latest` | Models it uses. After changing the embedding model, ingest every link again |
 | | `MCP_PUBLIC_HOST` | empty | Public hostname of the MCP server once deployed; empty accepts only localhost |
 | `frontend/.env` | `VITE_API_BASE_URL` | `http://localhost:8000/api` | Where the frontend calls the API |
 
 If you run the frontend on another port or host, set `FRONTEND_ORIGIN` to match and restart the backend.
 
-## Deployment
-The backend and frontend run on Render, the database on DigitalOcean. Every merge to `main` is tested and deployed by GitHub Actions. See [`infra/README.md`](infra/README.md).
-
 ## Troubleshooting
 - **`extension "vector" is not available`:** install pgvector for the PostgreSQL version that is running (`psql -c "select version()"`).
-- **"The AI models are not available right now":** start Ollama, and check that `ollama list` shows `nomic-embed-text:latest` and `llama3.2:latest`. If Ollama is not on this machine, set `AI_BASE_URL`.
+- **"The local AI models are not available":** start Ollama, and check that `ollama list` shows `nomic-embed-text:latest` and `llama3.2:latest`. If Ollama is not on this machine, set `OLLAMA_HOST` in the environment of the backend.
 - **`role "postgres" does not exist` / connection refused:** fix the user in `DATABASE_URL` (see step 3) and make sure Postgres is running (`pg_isready`).
 - **The frontend says "Cannot reach the server":** the backend is not running, or `VITE_API_BASE_URL` points to the wrong place. Restart `npm run dev` after changing `.env`.
 - **Requests fail with a CORS error in the browser console:** `FRONTEND_ORIGIN` does not match the URL the frontend runs on.
