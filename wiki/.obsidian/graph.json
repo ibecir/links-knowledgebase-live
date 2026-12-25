@@ -1,0 +1,65 @@
+{
+  "collapse-filter": false,
+  "search": "-path:\"index.md\" -path:\"log.md\" -path:\"CLAUDE.md\"",
+  "showTags": false,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "path:\"features/\"",
+      "color": {
+        "a": 1,
+        "rgb": 15352629
+      }
+    },
+    {
+      "query": "path:\"components/\"",
+      "color": {
+        "a": 1,
+        "rgb": 4359668
+      }
+    },
+    {
+      "query": "path:\"data/\"",
+      "color": {
+        "a": 1,
+        "rgb": 3450963
+      }
+    },
+    {
+      "query": "path:\"concepts/\"",
+      "color": {
+        "a": 1,
+        "rgb": 16497669
+      }
+    },
+    {
+      "query": "path:\"tools/\"",
+      "color": {
+        "a": 1,
+        "rgb": 10568436
+      }
+    },
+    {
+      "query": "path:\"phases/\"",
+      "color": {
+        "a": 1,
+        "rgb": 10133670
+      }
+    }
+  ],
+  "collapse-display": true,
+  "showArrow": false,
+  "textFadeMultiplier": -0.5,
+  "nodeSizeMultiplier": 1.2,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.4,
+  "repelStrength": 14,
+  "linkStrength": 0.8,
+  "linkDistance": 180,
+  "scale": 1.1766403786755806,
+  "close": true
+}
