@@ -26,7 +26,7 @@ MODEL_TIMEOUT_SECONDS = 120
 # Another model needs a migration: its vectors cannot be compared with the stored ones.
 EMBED_MODEL = "nvidia/nemotron-3.5-embed-1b:free"
 # The second is used when the first is busy. A model without ":free" would cost money.
-CHAT_MODELS = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3-ultra-550b-a55b:free"]
+CHAT_MODELS = ["google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-lightning:free"]
 
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 100

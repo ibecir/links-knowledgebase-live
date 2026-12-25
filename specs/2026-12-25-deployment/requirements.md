@@ -28,7 +28,7 @@ The app runs online with the data from the local database, and every merge to `m
 |---|----------|-----------|
 | D1 | The same OpenRouter models locally and in production | Vectors of different models cannot be compared. This way copied data works as it is |
 | D2 | `nvidia/nemotron-3.5-embed-1b:free`, all 2048 dimensions | Free and made for search. Exact search needs no index, so the size is not a problem |
-| D3 | `google/gemma-4-31b-it:free`, then `nvidia/nemotron-3-ultra-550b-a55b:free` | Free models are often busy. Only `:free` models are listed, so a fallback is never billed |
+| D3 | `google/gemma-4-31b-it:free`, then `nvidia/nemotron-3.5-lightning:free` | Free models are often busy. Only `:free` models are listed, so a fallback is never billed |
 | D4 | Plain HTTP calls with `httpx2` | Two simple requests; no new dependency, and `ollama` is removed |
 | D5 | The migration deletes the old vectors | They cannot be converted. The pages are read again with the Ingest button |
 | D6 | The script replaces the whole database, after the user types its name | Simple and repeatable; no merging of two databases |
