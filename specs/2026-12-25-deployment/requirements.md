@@ -41,6 +41,7 @@ The app runs online with the data from the local database, and every merge to `m
 | D13 | The copy script reads both connection strings from `backend/.env` | Requested. The app ignores the DigitalOcean one |
 
 ## Known limits
+- **Free embedding models:** OpenRouter has only two, both from NVIDIA, and both were down on 2026-12-25. While they are down, ingesting and questions answer `503`; the rest of the app works.
 - **Free plans:** the backend sleeps after 15 minutes without traffic, and waking takes about a minute. OpenRouter allows 20 requests a minute and 50 a day, or 1000 a day after buying 10 credits.
 - **Privacy:** pages' text and questions go to OpenRouter and the model's provider, which may log them or train on them.
 - **Login needs only an email**, and the app is now public. Anyone who knows a user's email can sign in as them. Accepted in `mission.md`.

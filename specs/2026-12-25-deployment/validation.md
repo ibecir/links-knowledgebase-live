@@ -1,6 +1,6 @@
 # Phase 16 — Deployment: Validation
 
-Checks 1–5 must pass before the branch is merged. Check 6 needs the merged code, so it is done right after; the phase is done when it passes too.
+Checks 1 and 3–5 must pass before the branch is merged. Check 2 waits until OpenRouter's free embedding model works again; the user decided on 2026-12-25 to stay on free models and deploy without waiting. Check 6 needs the merged code, so it is done right after; the phase is done when 2 and 6 pass too.
 
 ## 1. Automated tests
 - [x] `pytest`, `npm run lint` and `npm run build` pass.
