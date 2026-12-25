@@ -37,6 +37,7 @@ The app runs online with the data from the local database, and every merge to `m
 | D9 | GitHub Actions calls Render's deploy hooks; Render's auto-deploy is off | Requested. A hook can only start a deploy, unlike an API key |
 | D10 | Migrations run in the backend's start command | Render's free plan has no pre-deploy command. One instance, so they never run twice at once |
 | D11 | Page requests go to the address that was checked | A hostile DNS server could answer differently the second time |
+| D12 | The copy script refuses the local server as its target | Pasting the wrong URL must never delete the source |
 
 ## Known limits
 - **Free plans:** the backend sleeps after 15 minutes without traffic, and waking takes about a minute. OpenRouter allows 20 requests a minute and 50 a day, or 1000 a day after buying 10 credits.
