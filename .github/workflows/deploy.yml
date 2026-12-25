@@ -1,4 +1,5 @@
 # Redeploys the app after every merge. Render's own auto-deploy is off (terraform/main.tf).
+# The secrets are managed here, in GitHub: every deploy copies them to the backend on Render.
 name: Deploy
 
 on:
@@ -14,18 +15,63 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [BACKEND, FRONTEND]
+    timeout-minutes: 30
+    env:
+      API: https://api.render.com/v1
+      BACKEND: ibecir-link-manager-api # the names in terraform/variables.tf
+      FRONTEND: ibecir-link-manager
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
     steps:
-      - name: Start the deploy on Render
+      - name: Deploy on Render
         env:
-          HOOK: ${{ secrets[format('RENDER_{0}_DEPLOY_HOOK', matrix.service)] }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: |
-          if [ -z "$HOOK" ]; then
-            echo "::error::The secret RENDER_${{ matrix.service }}_DEPLOY_HOOK is not set. See Deploying in README.md."
-            exit 1
-          fi
-          curl --fail --silent --show-error --max-time 60 --request POST "$HOOK"
+          set -euo pipefail
+          fail() { echo "::error::$1" >&2; exit 1; }
+
+          for name in RENDER_API_KEY DATABASE_URL OPENROUTER_API_KEY JWT_SECRET; do
+            [ -n "${!name}" ] || fail "The secret $name is not set. See Deploying in README.md."
+          done
+
+          render() { # method, path; the body, if any, on stdin
+            curl --fail --silent --show-error --retry 3 --max-time 60 --request "$1" "$API$2" \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              --header "Content-Type: application/json" "${@:3}"
+          }
+
+          service_id() { # name
+            local id
+            id="$(render GET "/services?name=$1" | jq -r --arg name "$1" '.[].service | select(.name == $name) | .id')"
+            [ -n "$id" ] || fail "Render has no service called $1."
+            echo "$id"
+          }
+
+          wait_until_live() { # service id, deploy id, name
+            local status
+            [ -n "$2" ] || fail "Render did not start a deploy of $3. See the Render dashboard."
+            while true; do
+              status="$(render GET "/services/$1/deploys/$2" | jq -r .status)"
+              case "$status" in
+                live) echo "$3 is live."; return ;;
+                *failed | canceled | deactivated) fail "The deploy of $3 ended as $status. Its log is in the Render dashboard." ;;
+              esac
+              sleep "${POLL_SECONDS:-10}"
+            done
+          }
+
+          backend="$(service_id "$BACKEND")"
+          frontend="$(service_id "$FRONTEND")"
+
+          for name in DATABASE_URL OPENROUTER_API_KEY JWT_SECRET; do
+            # Render answers with the value, so the answer is thrown away.
+            jq -n --arg value "${!name}" '{value: $value}' |
+              render PUT "/services/$backend/env-vars/$name" --data @- --output /dev/null
+            echo "Copied $name to $BACKEND."
+          done
+
+          backend_deploy="$(echo '{}' | render POST "/services/$backend/deploys" --data @- | jq -r .id)"
+          frontend_deploy="$(echo '{}' | render POST "/services/$frontend/deploys" --data @- | jq -r .id)"
+          wait_until_live "$backend" "$backend_deploy" "$BACKEND"
+          wait_until_live "$frontend" "$frontend_deploy" "$FRONTEND"

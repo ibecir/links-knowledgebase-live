@@ -122,7 +122,7 @@ The live app: the database on DigitalOcean, the backend and the frontend on Rend
 - The app will be public, and login needs only an email: anyone who knows a user's email can sign in as them.
 - The database is paid; the rest is free. The free backend sleeps after 15 minutes without visitors, and the next visit takes about a minute.
 - n8n is not deployed: the live app sends no share emails and does not check links every day.
-- **This repo is public.** Never commit `terraform/terraform.tfvars` or `terraform/terraform.tfstate` (git ignores both), and never paste keys or connection strings into an AI chat.
+- **This repo is public.** Never commit `backend/.env` or `terraform/terraform.tfstate` (git ignores both), and never paste keys or connection strings into an AI chat.
 
 ### 1. Copy the database to DigitalOcean
 1. In DigitalOcean: **Create → Databases → PostgreSQL 17**, region **Frankfurt**, the smallest plan.
@@ -147,49 +147,52 @@ Running it again **replaces everything** on DigitalOcean with your local data, i
 ### 2. Create the backend and the frontend on Render
 The code must be on `main` first. You need [Terraform](https://developer.hashicorp.com/terraform/install) 1.9+.
 1. In Render, create an API key under **Account Settings → API Keys**. Your workspace id is on the workspace's **Settings** page; it starts with `tea-` or `usr-`.
-2. Fill in the two secrets. `database_url` is the connection string from step 1 with `/linkknoledgebase` instead of `/defaultdb`:
+2. Give Terraform access, for this terminal only. The key is not shown while you paste it:
    ```bash
    cd terraform
-   cp terraform.tfvars.example terraform.tfvars
-   open -e terraform.tfvars
-   ```
-3. Give Terraform access, for this terminal only. The key is not shown while you paste it:
-   ```bash
    read -rs RENDER_API_KEY && export RENDER_API_KEY
    export RENDER_OWNER_ID=tea-...
    ```
-4. Create both services. `plan` must say **2 to add**:
+3. Create both services. `plan` must say **2 to add**:
    ```bash
    terraform init
    terraform plan
    terraform apply
    ```
    At the end it prints `backend_url` and `frontend_url`. If it warns that the frontend got another address, do what the warning says.
-5. Keep `terraform.tfstate`: without it Terraform no longer knows these services.
+4. Keep `terraform.tfstate`: without it Terraform no longer knows these services.
 
 **If `apply` fails with `log stream overrides … forbidden`:** this is [a bug in Render's provider](https://github.com/render-oss/terraform-provider-render/issues/126), and the backend was created anyway. Do not apply again as it is. In `main.tf` delete the `render_web_service` block and write the backend's address from the Render dashboard into `VITE_API_BASE_URL`; delete `backend_url` in `outputs.tf`; then apply again for the frontend.
 
 ### 3. Let Render reach the database
-The backend's first deploy fails, because DigitalOcean does not know it yet.
+The backend's first deploy fails: it has no secrets yet, and DigitalOcean does not know it.
 1. In Render, open the backend and choose **Connect → Outbound**.
 2. Add every IP range listed there to the cluster's trusted sources in DigitalOcean.
 
-### 4. Connect GitHub Actions
-1. In Render, on each service's **Settings** page, copy the **Deploy Hook**. It is a secret: whoever has it can start a deploy.
-2. Save both in GitHub. Each command asks for the value:
+### 4. Put the secrets in GitHub
+GitHub is where the live app's secrets are managed. Every deploy copies them to the backend on Render, which needs them to run.
+
+1. Save the first three; each command asks for its value and does not show it:
    ```bash
-   gh secret set RENDER_BACKEND_DEPLOY_HOOK
-   gh secret set RENDER_FRONTEND_DEPLOY_HOOK
+   gh secret set RENDER_API_KEY
+   gh secret set DATABASE_URL
+   gh secret set OPENROUTER_API_KEY
    ```
-3. Start the first deploy, or use **Actions → Deploy → Run workflow** on GitHub:
+   `RENDER_API_KEY` is the key from step 2. `DATABASE_URL` is the connection string from step 1 with `/linkknoledgebase` instead of `/defaultdb`: `postgresql://doadmin:<password>@<host>:25060/linkknoledgebase?sslmode=require`.
+2. The key that signs the sessions is random, and nobody needs to see it. Changing it signs everyone out:
+   ```bash
+   openssl rand -base64 48 | gh secret set JWT_SECRET
+   ```
+3. Start a deploy, or use **Actions → Deploy → Run workflow** on GitHub:
    ```bash
    gh workflow run deploy.yml
    ```
-4. When both services are **Live** in Render, open `frontend_url` and sign in with your email.
+4. When the workflow is green, open `frontend_url` and sign in with your email.
 
 ### Later
-- **Redeploy:** merge a PR. A green workflow means that the deploys were *started*; build errors show in Render, and the previous version stays online.
-- **Change a setting of the backend** (e.g. a new key): in the Render dashboard, under **Environment**. Terraform cannot change free backends ([bug](https://github.com/render-oss/terraform-provider-render/issues/80)), so it ignores them after creating them.
+- **Redeploy:** merge a PR. A green workflow means that both services are live. If a deploy fails, the workflow is red, the log is in Render, and the previous version stays online.
+- **Change a secret** (e.g. a new database password): set it again in GitHub, then `gh workflow run deploy.yml`. A change made in Render is overwritten by the next deploy.
+- **Change another setting of the backend:** in the Render dashboard, under **Environment**. Terraform cannot change free backends ([bug](https://github.com/render-oss/terraform-provider-render/issues/80)), so it ignores them after creating them.
 - **Change the frontend:** edit `terraform/main.tf`, then `terraform apply`.
 - **Remove everything on Render:** `terraform destroy`. Delete the database cluster in DigitalOcean by hand; it costs money until you do.
 
