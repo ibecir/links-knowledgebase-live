@@ -116,8 +116,18 @@ Spec: `specs/2026-12-24-questions/`. Delivered together as one phase. The RAG ru
 - Tests: ingestion, ranking, Ollama being off, and that nobody gets answers from another user's links.
 - **Done when:** a user can save a link, ask about its content in the Questions tab and get an answer with its sources, another user cannot, and `pytest` passes.
 
+## Deployment
+
+### Phase 16 — Deployment
+Spec: `specs/2026-12-25-deployment/`. Replaces the earlier plan for this phase, which is now Phase 17.
+- **Models:** OpenRouter free models instead of Ollama, locally and in production.
+- **Database:** DigitalOcean Managed PostgreSQL, and a script that copies the local database to it.
+- **Backend and frontend:** Render's free plan, created with Terraform.
+- **Redeploys:** GitHub Actions after every merge to `main`. Render does not deploy by itself.
+- **Done when:** the live app has the copied data and answers a question about it, and merging a PR redeploys it.
+
 ## Future (high level)
 
-### Phase 16 — Deploy the MCP server
-- Put the backend and its MCP server on a public host with HTTPS, so other people can connect with their own token. Decide first whether access must be limited: login needs only an email.
+### Phase 17 — Deploy the MCP server
+- Open the deployed backend's MCP server to other people, who connect with their own token. Decide first whether access must be limited: login needs only an email.
 - Add an `ask_knowledge_base` tool, using the Questions service.

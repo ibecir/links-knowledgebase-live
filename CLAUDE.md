@@ -11,7 +11,7 @@ Guide for AI agents working on Link Manager.
 See `tech-stack.md` for the details.
 - **Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic, pytest.
 - **Frontend:** React, Vite and Zustand. Every API call goes through `src/services/api.js`.
-- **Database:** PostgreSQL, installed locally.
+- **Database:** PostgreSQL, installed locally; DigitalOcean Managed PostgreSQL in production.
 - **Styling:** the warm Google palette from `tech-stack.md`.
 - **Auth:** login with email only and stateless JWT sessions. Every link is owned by one user, who can share it with other users and teams.
 
