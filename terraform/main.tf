@@ -34,12 +34,10 @@ resource "render_web_service" "backend" {
     }
   }
 
+  # The secrets are not here: GitHub Actions sets them on every deploy.
   env_vars = {
-    PYTHON_VERSION     = { value = "3.13.18" }
-    DATABASE_URL       = { value = var.database_url }
-    OPENROUTER_API_KEY = { value = var.openrouter_api_key }
-    JWT_SECRET         = { generate_value = true }
-    FRONTEND_ORIGIN    = { value = "https://${var.frontend_name}.onrender.com" }
+    PYTHON_VERSION  = { value = "3.13.18" }
+    FRONTEND_ORIGIN = { value = "https://${var.frontend_name}.onrender.com" }
   }
 
   lifecycle {

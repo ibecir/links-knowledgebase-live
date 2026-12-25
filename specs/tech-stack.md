@@ -270,9 +270,10 @@ terraform/                           # The backend and the frontend on Render
 ```
 
 ### Rules
-- The user runs the copy script and Terraform. Credentials are kept in files that are not committed (`backend/.env`, `terraform/terraform.tfvars`). **AI assistants never read or print these files.**
-- **The repo is public.** Terraform's state and `terraform.tfvars` contain secrets and are ignored by git.
-- Render never deploys by itself (`auto_deploy_trigger = "off"`). The workflow calls Render's deploy hooks, stored as GitHub secrets.
+- The user runs the copy script and Terraform. Credentials are kept in files that are not committed (`backend/.env`), and the live app's in GitHub Actions secrets. **AI assistants never read or print these files.**
+- **The repo is public.** Terraform's state is ignored by git, because it can contain secrets.
+- Render never deploys by itself (`auto_deploy_trigger = "off"`). The workflow deploys through Render's API and fails when a deploy fails.
+- **GitHub Actions secrets are the source of the live app's secrets:** `RENDER_API_KEY`, `DATABASE_URL`, `OPENROUTER_API_KEY` and `JWT_SECRET`. Every deploy copies the last three to the backend on Render. They are never set in Terraform or by hand in Render.
 - The backend's start command runs the migrations. They must work with the version that is still running during a deploy.
 - Terraform creates the backend but never updates it, because the Render provider cannot update free web services. Its settings are changed in the Render dashboard.
 - Keep Terraform to one small configuration: no modules, workspaces or remote state.

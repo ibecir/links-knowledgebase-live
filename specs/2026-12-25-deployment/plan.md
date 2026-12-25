@@ -17,7 +17,7 @@ Work on branch `feature/phase-16-deployment`. See [`requirements.md`](requiremen
 3.1 `scripts/copy_db_to_digitalocean.sh`, tested against a throwaway local database.
 
 ## 4. Render
-4.1 `terraform/`: backend, frontend, variables, outputs. State and `terraform.tfvars` in `.gitignore`.
+4.1 `terraform/`: backend, frontend, variables, outputs. State in `.gitignore`.
 4.2 `.github/workflows/deploy.yml`.
 4.3 README: "Deploying".
 
@@ -27,5 +27,5 @@ Work on branch `feature/phase-16-deployment`. See [`requirements.md`](requiremen
 5.3 Run checks 1–5 in [`validation.md`](validation.md) and record the results there.
 
 ## 6. Going live
-6.1 The user copies the database, merges, runs Terraform and adds the deploy hooks to GitHub.
+6.1 The user copies the database, merges, runs Terraform and adds the secrets to GitHub.
 6.2 Run check 6 on the live app. Mark the phase done in a second, small PR; merging it also checks the redeploy.
